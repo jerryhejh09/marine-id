@@ -1,6 +1,27 @@
 import Foundation
 import SwiftUI
 
+// MARK: - Taxonomic Rank & Catalog Tier
+
+enum TaxonRank: String, Codable, CaseIterable, Hashable {
+    case family
+    case genus
+    case species
+
+    var displayName: String {
+        switch self {
+        case .family: return "Family"
+        case .genus: return "Genus"
+        case .species: return "Species"
+        }
+    }
+}
+
+enum CatalogTier: String, Codable, CaseIterable, Hashable {
+    case tier1
+    case tier2
+}
+
 // MARK: - Taxonomic Hierarchy
 
 struct Taxonomy: Codable, Hashable {
@@ -12,15 +33,34 @@ struct Taxonomy: Codable, Hashable {
     let genus: String
     let species: String
 
-    var ranks: [(label: String, value: String)] {
+    var familyTaxonId: String {
+        Taxon.canonicalId(rank: .family, scientificName: family)
+    }
+
+    var genusTaxonId: String {
+        Taxon.canonicalId(rank: .genus, scientificName: genus)
+    }
+
+    func defaultParentId(for rank: TaxonRank) -> String? {
+        switch rank {
+        case .species:
+            return genusTaxonId
+        case .genus:
+            return familyTaxonId
+        case .family:
+            return nil
+        }
+    }
+
+    var ranks: [(label: String, value: String, targetTaxonId: String?)] {
         [
-            ("Kingdom", kingdom),
-            ("Phylum", phylum),
-            ("Class", className),
-            ("Order", order),
-            ("Family", family),
-            ("Genus", genus),
-            ("Species", species)
+            ("Kingdom", kingdom, nil),
+            ("Phylum", phylum, nil),
+            ("Class", className, nil),
+            ("Order", order, nil),
+            ("Family", family, family == "-" ? nil : familyTaxonId),
+            ("Genus", genus, genus == "-" ? nil : genusTaxonId),
+            ("Species", species, nil)
         ]
     }
 }
@@ -80,7 +120,7 @@ enum HazardLevel: String, Codable, CaseIterable {
     var iconName: String {
         switch self {
         case .harmless: return "checkmark.shield.fill"
-        case .caution: return "exclamationmark.I"
+        case .caution: return "exclamationmark.circle.fill"
         case .venomous: return "exclamationmark.triangle.fill"
         case .deadly: return "xmark.octagon.fill"
         }
@@ -96,11 +136,14 @@ enum HazardLevel: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - Marine Species Domain Model
+// MARK: - Unified Taxon Domain Model
 
-struct MarineSpecies: Codable, Identifiable, Hashable {
+struct Taxon: Codable, Identifiable, Hashable {
     let id: String
     let inatTaxonId: Int
+    let rank: TaxonRank
+    let tier: CatalogTier
+    let parentId: String?
     let commonName: String
     let chineseName: String
     let scientificName: String
@@ -109,14 +152,111 @@ struct MarineSpecies: Codable, Identifiable, Hashable {
     let iucnStatus: IUCNStatus
     let depthRangeMeters: String
     let maxSizeCm: Double
-    let habitat: String
-    let description: String
+    var habitat: String
+    var description: String
     let identificationMarkers: [String]
     let hazardLevel: HazardLevel
     let hazardWarning: String?
-    let regions: [String]
+    var regions: [String]
     let colorPalette: [String]
     let heroSymbol: String
+
+    static func canonicalId(rank: TaxonRank, scientificName: String) -> String {
+        "\(rank.rawValue)_\(scientificName.lowercased())"
+    }
+
+    init(
+        id: String,
+        inatTaxonId: Int,
+        rank: TaxonRank = .species,
+        tier: CatalogTier = .tier1,
+        parentId: String? = nil,
+        commonName: String,
+        chineseName: String,
+        scientificName: String,
+        category: String,
+        taxonomy: Taxonomy,
+        iucnStatus: IUCNStatus,
+        depthRangeMeters: String,
+        maxSizeCm: Double,
+        habitat: String,
+        description: String,
+        identificationMarkers: [String],
+        hazardLevel: HazardLevel,
+        hazardWarning: String?,
+        regions: [String],
+        colorPalette: [String],
+        heroSymbol: String
+    ) {
+        self.id = id
+        self.inatTaxonId = inatTaxonId
+        self.rank = rank
+        self.tier = tier
+        self.parentId = parentId ?? taxonomy.defaultParentId(for: rank)
+        self.commonName = commonName
+        self.chineseName = chineseName
+        self.scientificName = scientificName
+        self.category = category
+        self.taxonomy = taxonomy
+        self.iucnStatus = iucnStatus
+        self.depthRangeMeters = depthRangeMeters
+        self.maxSizeCm = maxSizeCm
+        self.habitat = habitat
+        self.description = description
+        self.identificationMarkers = identificationMarkers
+        self.hazardLevel = hazardLevel
+        self.hazardWarning = hazardWarning
+        self.regions = regions
+        self.colorPalette = colorPalette
+        self.heroSymbol = heroSymbol
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, inatTaxonId, rank, tier, parentId, commonName, chineseName, scientificName
+        case category, taxonomy, iucnStatus, depthRangeMeters, maxSizeCm, habitat, description
+        case identificationMarkers, hazardLevel, hazardWarning, regions, colorPalette, heroSymbol
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedTaxonomy = try container.decode(Taxonomy.self, forKey: .taxonomy)
+        let decodedRank = try container.decodeIfPresent(TaxonRank.self, forKey: .rank) ?? .species
+        let decodedTier = try container.decodeIfPresent(CatalogTier.self, forKey: .tier) ?? .tier1
+
+        self.id = try container.decode(String.self, forKey: .id)
+        self.inatTaxonId = try container.decodeIfPresent(Int.self, forKey: .inatTaxonId) ?? 0
+        self.rank = decodedRank
+        self.tier = decodedTier
+        self.parentId = try container.decodeIfPresent(String.self, forKey: .parentId)
+            ?? decodedTaxonomy.defaultParentId(for: decodedRank)
+        self.commonName = try container.decode(String.self, forKey: .commonName)
+        self.chineseName = try container.decode(String.self, forKey: .chineseName)
+        self.scientificName = try container.decode(String.self, forKey: .scientificName)
+        self.category = try container.decode(String.self, forKey: .category)
+        self.taxonomy = decodedTaxonomy
+        self.iucnStatus = try container.decodeIfPresent(IUCNStatus.self, forKey: .iucnStatus) ?? .dd
+        self.depthRangeMeters = try container.decodeIfPresent(String.self, forKey: .depthRangeMeters) ?? "0 - 50m"
+        self.maxSizeCm = try container.decodeIfPresent(Double.self, forKey: .maxSizeCm) ?? 30.0
+        self.habitat = try container.decodeIfPresent(String.self, forKey: .habitat) ?? ""
+        self.description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
+        self.identificationMarkers = try container.decodeIfPresent([String].self, forKey: .identificationMarkers) ?? []
+        self.hazardLevel = try container.decodeIfPresent(HazardLevel.self, forKey: .hazardLevel) ?? .harmless
+        self.hazardWarning = try container.decodeIfPresent(String.self, forKey: .hazardWarning)
+        self.regions = try container.decodeIfPresent([String].self, forKey: .regions) ?? []
+        self.colorPalette = try container.decodeIfPresent([String].self, forKey: .colorPalette) ?? ["#0077BE", "#FFFFFF"]
+        self.heroSymbol = try container.decodeIfPresent(String.self, forKey: .heroSymbol) ?? "fish.fill"
+    }
+
+    func withInheritedProfile(description fallbackDescription: String, habitat fallbackHabitat: String) -> Taxon {
+        var copy = self
+        if copy.description.isEmpty {
+            copy.description = fallbackDescription
+        }
+        if copy.habitat.isEmpty {
+            copy.habitat = fallbackHabitat
+        }
+        return copy
+    }
 
     var primaryColor: Color {
         guard let firstHex = colorPalette.first else { return .cyan }
@@ -137,20 +277,34 @@ struct MarineSpecies: Codable, Identifiable, Hashable {
     }
 }
 
+typealias MarineSpecies = Taxon
+
+// MARK: - Family Ecological Profile Metadata
+
+struct FamilyProfile: Codable, Hashable {
+    let id: String
+    let familyName: String
+    let commonName: String
+    let chineseName: String
+    let description: String
+    let habitat: String
+}
+
 // MARK: - Catalog Root Wrapper
 
 struct MarineSpeciesCatalog: Codable {
     let version: String
     let taxonomySource: String
     let updatedAt: String
-    let species: [MarineSpecies]
+    let families: [FamilyProfile]?
+    let species: [Taxon]
 }
 
 // MARK: - CoreML Inference Prediction Result
 
 struct SpeciesPrediction: Identifiable, Hashable {
     var id: String { species.id }
-    let species: MarineSpecies
+    let species: Taxon
     let confidence: Double
     let rank: Int
 

@@ -7,9 +7,9 @@ struct EncyclopediaListView: View {
     @State private var selectedCategory = "All"
     @State private var threatenedOnly = false
     @State private var hazardousOnly = false
-    @State private var selectedSpecies: MarineSpecies?
+    @State private var selectedTaxon: Taxon?
 
-    private var filteredSpecies: [MarineSpecies] {
+    private var filteredTaxa: [Taxon] {
         catalog.filterSpecies(
             query: searchText,
             category: selectedCategory,
@@ -25,20 +25,20 @@ struct EncyclopediaListView: View {
                     .padding(.vertical, 10)
                     .background(Color(.systemBackground))
 
-                List(filteredSpecies) { sp in
+                List(filteredTaxa) { taxon in
                     Button {
-                        selectedSpecies = sp
+                        selectedTaxon = taxon
                     } label: {
-                        speciesRow(sp)
+                        taxonRow(taxon)
                     }
                     .buttonStyle(.plain)
                 }
                 .listStyle(.insetGrouped)
             }
-            .navigationTitle("Marine Guide")
+            .navigationTitle("Field Guide")
             .searchable(text: $searchText, prompt: "Search English, 中文, Scientific or Family...")
-            .sheet(item: $selectedSpecies) { sp in
-                SpeciesDetailSheetView(species: sp, prediction: nil, capturedImage: nil)
+            .sheet(item: $selectedTaxon) { taxon in
+                SpeciesDetailSheetView(species: taxon, prediction: nil, capturedImage: nil)
             }
         }
     }
@@ -88,53 +88,61 @@ struct EncyclopediaListView: View {
         }
     }
 
-    private func speciesRow(_ sp: MarineSpecies) -> some View {
+    private func taxonRow(_ taxon: Taxon) -> some View {
         HStack(spacing: 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [sp.primaryColor, sp.secondaryColor],
+                            colors: [taxon.primaryColor, taxon.secondaryColor],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
                     .frame(width: 56, height: 56)
-                Image(systemName: sp.heroSymbol)
+                Image(systemName: taxon.heroSymbol)
                     .font(.title3.weight(.bold))
                     .foregroundColor(.white)
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(sp.commonName)
+                    Text(taxon.commonName)
                         .font(.subheadline.weight(.bold))
                         .lineLimit(1)
                     Spacer()
-                    Text(sp.iucnStatus.rawValue)
+                    if taxon.tier == .tier2 {
+                        Text("T2")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color.secondary.opacity(0.2), in: Capsule())
+                            .foregroundColor(.secondary)
+                    }
+                    Text(taxon.iucnStatus.rawValue)
                         .font(.caption2.weight(.heavy))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(sp.iucnStatus.badgeColor, in: Capsule())
+                        .background(taxon.iucnStatus.badgeColor, in: Capsule())
                         .foregroundColor(.white)
                 }
 
-                Text("\(sp.chineseName) • \(sp.scientificName)")
+                Text("\(taxon.chineseName) • \(taxon.scientificName)")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(sp.taxonomy.family)
+                    Text(taxon.taxonomy.family)
                         .font(.caption2.weight(.medium))
                         .foregroundColor(.blue)
-                    Text("• \(sp.depthRangeMeters)")
+                    Text("• \(taxon.depthRangeMeters)")
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                    if sp.hazardLevel != .harmless {
-                        Text("• \(sp.hazardLevel.rawValue)")
+                    if taxon.hazardLevel != .harmless {
+                        Text("• \(taxon.hazardLevel.rawValue)")
                             .font(.caption2.weight(.bold))
-                            .foregroundColor(sp.hazardLevel.color)
+                            .foregroundColor(taxon.hazardLevel.color)
                     }
                 }
             }

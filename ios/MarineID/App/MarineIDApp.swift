@@ -10,7 +10,7 @@ struct MainTabView: View {
 
             EncyclopediaListView()
                 .tabItem {
-                    Label("Marine Guide", systemImage: "fish.fill")
+                    Label("Field Guide", systemImage: "fish.fill")
                 }
 
             SightingsLogbookView()

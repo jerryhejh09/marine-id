@@ -32,8 +32,17 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Indo-Pacific", "Coral Triangle", "Northern Australia", "Southeast Asia"],
-      "colorPalette": ["#FF6B1A", "#FFFFFF", "#1A1A1A"],
+      "regions": [
+        "Indo-Pacific",
+        "Coral Triangle",
+        "Northern Australia",
+        "Southeast Asia"
+      ],
+      "colorPalette": [
+        "#FF6B1A",
+        "#FFFFFF",
+        "#1A1A1A"
+      ],
       "heroSymbol": "fish.fill"
     },
     {
@@ -65,8 +74,17 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Possesses sharp erectile caudal spines ('scalpels') near the tail base that can inflict deep lacerations if handled.",
-      "regions": ["Indo-Pacific", "East Africa", "Great Barrier Reef", "Japan"],
-      "colorPalette": ["#0055E5", "#FFD60A", "#111111"],
+      "regions": [
+        "Indo-Pacific",
+        "East Africa",
+        "Great Barrier Reef",
+        "Japan"
+      ],
+      "colorPalette": [
+        "#0055E5",
+        "#FFD60A",
+        "#111111"
+      ],
       "heroSymbol": "fish.fill"
     },
     {
@@ -98,8 +116,16 @@
       ],
       "hazardLevel": "Venomous",
       "hazardWarning": "VENOMOUS SPINES: Dorsal, anal, and pelvic spines deliver potent neurotoxic venom causing intense pain, swelling, and systemic symptoms. Immerse sting area in hot water (45°C) and seek medical care.",
-      "regions": ["Indo-Pacific", "Caribbean (Invasive)", "Western Atlantic (Invasive)"],
-      "colorPalette": ["#A82020", "#F7EDE2", "#4A1212"],
+      "regions": [
+        "Indo-Pacific",
+        "Caribbean (Invasive)",
+        "Western Atlantic (Invasive)"
+      ],
+      "colorPalette": [
+        "#A82020",
+        "#F7EDE2",
+        "#4A1212"
+      ],
       "heroSymbol": "exclamationmark.triangle.fill"
     },
     {
@@ -131,8 +157,18 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Red Sea", "Indo-Pacific", "Maldives", "Palau", "Great Barrier Reef"],
-      "colorPalette": ["#14967F", "#095D7E", "#BCE784"],
+      "regions": [
+        "Red Sea",
+        "Indo-Pacific",
+        "Maldives",
+        "Palau",
+        "Great Barrier Reef"
+      ],
+      "colorPalette": [
+        "#14967F",
+        "#095D7E",
+        "#BCE784"
+      ],
       "heroSymbol": "fish.fill"
     },
     {
@@ -164,8 +200,18 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": "Docile filter feeder, but keep at least 3–4 meters clearance from the body and powerful tail fin.",
-      "regions": ["Circumtropical", "Ningaloo Reef", "Galapagos", "Maldives", "Philippines"],
-      "colorPalette": ["#2A445E", "#E6F2F8", "#50789C"],
+      "regions": [
+        "Circumtropical",
+        "Ningaloo Reef",
+        "Galapagos",
+        "Maldives",
+        "Philippines"
+      ],
+      "colorPalette": [
+        "#2A445E",
+        "#E6F2F8",
+        "#50789C"
+      ],
       "heroSymbol": "water.waves"
     },
     {
@@ -197,8 +243,18 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Indo-Pacific", "Komodo", "Raja Ampat", "Hawaii", "Mozambique"],
-      "colorPalette": ["#1C2541", "#F0F4F8", "#3A506B"],
+      "regions": [
+        "Indo-Pacific",
+        "Komodo",
+        "Raja Ampat",
+        "Hawaii",
+        "Mozambique"
+      ],
+      "colorPalette": [
+        "#1C2541",
+        "#F0F4F8",
+        "#3A506B"
+      ],
       "heroSymbol": "water.waves"
     },
     {
@@ -230,8 +286,18 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Generally shy around divers in open water, though large predatory shark protocols apply.",
-      "regions": ["Galapagos", "Cocos Island", "Malpelo", "Red Sea", "Indo-Pacific"],
-      "colorPalette": ["#4E5D6C", "#CBD5E1", "#2B3640"],
+      "regions": [
+        "Galapagos",
+        "Cocos Island",
+        "Malpelo",
+        "Red Sea",
+        "Indo-Pacific"
+      ],
+      "colorPalette": [
+        "#4E5D6C",
+        "#CBD5E1",
+        "#2B3640"
+      ],
       "heroSymbol": "water.waves"
     },
     {
@@ -263,8 +329,16 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Inquisitive at night when hunting in reef crevices; do not corner in caves or spearfish nearby.",
-      "regions": ["Indo-Pacific", "Red Sea", "Eastern Tropical Pacific"],
-      "colorPalette": ["#6C7A89", "#FFFFFF", "#333A42"],
+      "regions": [
+        "Indo-Pacific",
+        "Red Sea",
+        "Eastern Tropical Pacific"
+      ],
+      "colorPalette": [
+        "#6C7A89",
+        "#FFFFFF",
+        "#333A42"
+      ],
       "heroSymbol": "water.waves"
     },
     {
@@ -296,8 +370,17 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Circumglobal Tropical", "Indo-Pacific", "Atlantic", "Mediterranean"],
-      "colorPalette": ["#4E6E4E", "#B89B5E", "#2C3E2C"],
+      "regions": [
+        "Circumglobal Tropical",
+        "Indo-Pacific",
+        "Atlantic",
+        "Mediterranean"
+      ],
+      "colorPalette": [
+        "#4E6E4E",
+        "#B89B5E",
+        "#2C3E2C"
+      ],
       "heroSymbol": "tortoise.fill"
     },
     {
@@ -329,8 +412,16 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Circumtropical Coral Reefs", "Indo-Pacific", "Caribbean"],
-      "colorPalette": ["#8C5220", "#D9A05B", "#3A2312"],
+      "regions": [
+        "Circumtropical Coral Reefs",
+        "Indo-Pacific",
+        "Caribbean"
+      ],
+      "colorPalette": [
+        "#8C5220",
+        "#D9A05B",
+        "#3A2312"
+      ],
       "heroSymbol": "tortoise.fill"
     },
     {
@@ -362,8 +453,18 @@
       ],
       "hazardLevel": "Deadly",
       "hazardWarning": "EXTREME DANGER — TETRODOTOXIN: Bite is often painless but injects lethal neurotoxin (TTX) causing rapid motor paralysis and respiratory arrest. DO NOT TOUCH. Apply pressure immobilization and artificial ventilation immediately if bitten.",
-      "regions": ["Indo-West Pacific", "Australia", "Indonesia", "Philippines", "Japan"],
-      "colorPalette": ["#C89D54", "#0066FF", "#111111"],
+      "regions": [
+        "Indo-West Pacific",
+        "Australia",
+        "Indonesia",
+        "Philippines",
+        "Japan"
+      ],
+      "colorPalette": [
+        "#C89D54",
+        "#0066FF",
+        "#111111"
+      ],
       "heroSymbol": "exclamationmark.octagon.fill"
     },
     {
@@ -395,8 +496,17 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Red Sea", "Indo-Pacific", "Hawaii", "East Africa"],
-      "colorPalette": ["#D91E36", "#FF7F50", "#FFF5EE"],
+      "regions": [
+        "Red Sea",
+        "Indo-Pacific",
+        "Hawaii",
+        "East Africa"
+      ],
+      "colorPalette": [
+        "#D91E36",
+        "#FF7F50",
+        "#FFF5EE"
+      ],
       "heroSymbol": "sparkles"
     },
     {
@@ -428,8 +538,17 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Raptorial 'smasher' clubs strike with the velocity of a .22 caliber bullet and can lacerate fingers or fracture dive camera housing glass.",
-      "regions": ["Indo-Pacific", "Guam", "East Africa", "Coral Triangle"],
-      "colorPalette": ["#1B998B", "#E84855", "#2D3047"],
+      "regions": [
+        "Indo-Pacific",
+        "Guam",
+        "East Africa",
+        "Coral Triangle"
+      ],
+      "colorPalette": [
+        "#1B998B",
+        "#E84855",
+        "#2D3047"
+      ],
       "heroSymbol": "sparkles"
     },
     {
@@ -461,8 +580,17 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Indo-Pacific", "Hawaii", "Eastern Tropical Pacific", "Red Sea"],
-      "colorPalette": ["#FFE600", "#111111", "#F8F9FA"],
+      "regions": [
+        "Indo-Pacific",
+        "Hawaii",
+        "Eastern Tropical Pacific",
+        "Red Sea"
+      ],
+      "colorPalette": [
+        "#FFE600",
+        "#111111",
+        "#F8F9FA"
+      ],
       "heroSymbol": "fish.fill"
     },
     {
@@ -494,8 +622,17 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Temperate & Tropical Oceans", "Nusa Penida (Bali)", "Monterey Bay", "Galapagos"],
-      "colorPalette": ["#8E9AAF", "#CBC0D3", "#4A5568"],
+      "regions": [
+        "Temperate & Tropical Oceans",
+        "Nusa Penida (Bali)",
+        "Monterey Bay",
+        "Galapagos"
+      ],
+      "colorPalette": [
+        "#8E9AAF",
+        "#CBC0D3",
+        "#4A5568"
+      ],
       "heroSymbol": "fish.fill"
     },
     {
@@ -527,8 +664,19 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Protected marine mammal. Observe local approach distance regulations and beware of sudden surface breaches or fluke slaps.",
-      "regions": ["Global Oceans", "Tonga", "Hawaii", "Silver Bank", "Antarctica", "Alaska"],
-      "colorPalette": ["#22333B", "#EAE0D5", "#5E503F"],
+      "regions": [
+        "Global Oceans",
+        "Tonga",
+        "Hawaii",
+        "Silver Bank",
+        "Antarctica",
+        "Alaska"
+      ],
+      "colorPalette": [
+        "#22333B",
+        "#EAE0D5",
+        "#5E503F"
+      ],
       "heroSymbol": "water.waves"
     },
     {
@@ -560,8 +708,17 @@
       ],
       "hazardLevel": "Harmless",
       "hazardWarning": null,
-      "regions": ["Cosmopolitan (Tropical & Temperate)", "Red Sea", "Atlantic", "Pacific"],
-      "colorPalette": ["#5C6B73", "#C2DFE3", "#253237"],
+      "regions": [
+        "Cosmopolitan (Tropical & Temperate)",
+        "Red Sea",
+        "Atlantic",
+        "Pacific"
+      ],
+      "colorPalette": [
+        "#5C6B73",
+        "#C2DFE3",
+        "#253237"
+      ],
       "heroSymbol": "water.waves"
     },
     {
@@ -593,8 +750,17 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Fragile reef builder — avoid fin kicks or contact; calcium skeleton can cause coral scrapes that easily become infected.",
-      "regions": ["Caribbean", "Florida Keys", "Bahamas", "Western Atlantic"],
-      "colorPalette": ["#C68B59", "#F4EAE0", "#865439"],
+      "regions": [
+        "Caribbean",
+        "Florida Keys",
+        "Bahamas",
+        "Western Atlantic"
+      ],
+      "colorPalette": [
+        "#C68B59",
+        "#F4EAE0",
+        "#865439"
+      ],
       "heroSymbol": "leaf.fill"
     },
     {
@@ -626,8 +792,17 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Nematocysts generally do not penetrate thick skin, but can cause mild stinging irritation on face, lips, or sensitive skin.",
-      "regions": ["Cosmopolitan", "Pacific", "Atlantic", "Indian Ocean"],
-      "colorPalette": ["#B8C0FF", "#E7C6FF", "#3A0CA3"],
+      "regions": [
+        "Cosmopolitan",
+        "Pacific",
+        "Atlantic",
+        "Indian Ocean"
+      ],
+      "colorPalette": [
+        "#B8C0FF",
+        "#E7C6FF",
+        "#3A0CA3"
+      ],
       "heroSymbol": "sparkles"
     },
     {
@@ -659,9 +834,263 @@
       ],
       "hazardLevel": "Caution",
       "hazardWarning": "Powerful jaws with recurved teeth and pharyngeal jaws; never reach blindly into reef crevices or hand-feed.",
-      "regions": ["Red Sea", "Indo-Pacific", "Great Barrier Reef", "Maldives"],
-      "colorPalette": ["#6B4F35", "#D4B483", "#1F1914"],
+      "regions": [
+        "Red Sea",
+        "Indo-Pacific",
+        "Great Barrier Reef",
+        "Maldives"
+      ],
+      "colorPalette": [
+        "#6B4F35",
+        "#D4B483",
+        "#1F1914"
+      ],
       "heroSymbol": "fish.fill"
+    },
+    {
+      "id": "amphiprion_percula",
+      "inatTaxonId": 49473,
+      "rank": "species",
+      "tier": "tier2",
+      "commonName": "Orange Clownfish (True Percula)",
+      "chineseName": "公子双锯鱼 (公子小丑鱼)",
+      "scientificName": "Amphiprion percula",
+      "category": "Bony Fishes",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Chordata",
+        "className": "Actinopterygii",
+        "order": "Ovalentaria",
+        "family": "Pomacentridae",
+        "genus": "Amphiprion",
+        "species": "A. percula"
+      },
+      "iucnStatus": "LC",
+      "depthRangeMeters": "1 - 15m",
+      "maxSizeCm": 11.0,
+      "habitat": "",
+      "description": "",
+      "identificationMarkers": [],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Great Barrier Reef",
+        "Papua New Guinea",
+        "Solomon Islands"
+      ],
+      "colorPalette": [
+        "#FF6200",
+        "#111111",
+        "#FFFFFF"
+      ],
+      "heroSymbol": "fish.fill"
+    },
+    {
+      "id": "amphiprion_clarkii",
+      "inatTaxonId": 52559,
+      "rank": "species",
+      "tier": "tier2",
+      "commonName": "Clark’s Anemonefish",
+      "chineseName": "克氏双锯鱼 (双带小丑鱼)",
+      "scientificName": "Amphiprion clarkii",
+      "category": "Bony Fishes",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Chordata",
+        "className": "Actinopterygii",
+        "order": "Ovalentaria",
+        "family": "Pomacentridae",
+        "genus": "Amphiprion",
+        "species": "A. clarkii"
+      },
+      "iucnStatus": "LC",
+      "depthRangeMeters": "1 - 60m",
+      "maxSizeCm": 15.0,
+      "habitat": "",
+      "description": "",
+      "identificationMarkers": [],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-West Pacific",
+        "South China Sea",
+        "Japan",
+        "Australia"
+      ],
+      "colorPalette": [
+        "#2B2118",
+        "#FFB703",
+        "#FFFFFF"
+      ],
+      "heroSymbol": "fish.fill"
+    },
+    {
+      "id": "sphyrna_mokarran",
+      "inatTaxonId": 112945,
+      "rank": "species",
+      "tier": "tier2",
+      "commonName": "Great Hammerhead",
+      "chineseName": "无沟双髻鲨",
+      "scientificName": "Sphyrna mokarran",
+      "category": "Sharks & Rays",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Chordata",
+        "className": "Chondrichthyes",
+        "order": "Carcharhiniformes",
+        "family": "Sphyrnidae",
+        "genus": "Sphyrna",
+        "species": "S. mokarran"
+      },
+      "iucnStatus": "CR",
+      "depthRangeMeters": "1 - 300m",
+      "maxSizeCm": 610.0,
+      "habitat": "",
+      "description": "",
+      "identificationMarkers": [],
+      "hazardLevel": "Caution",
+      "hazardWarning": "Large apex predator; maintain respectful distance.",
+      "regions": [
+        "Circumtropical",
+        "Bahamas",
+        "French Polynesia",
+        "South China Sea"
+      ],
+      "colorPalette": [
+        "#415A77",
+        "#E0E1DD",
+        "#1B263B"
+      ],
+      "heroSymbol": "water.waves"
+    },
+    {
+      "id": "carcharhinus_melanopterus",
+      "inatTaxonId": 49617,
+      "rank": "species",
+      "tier": "tier2",
+      "commonName": "Blacktip Reef Shark",
+      "chineseName": "乌翅真鲨 (黑鳍礁鲨)",
+      "scientificName": "Carcharhinus melanopterus",
+      "category": "Sharks & Rays",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Chordata",
+        "className": "Chondrichthyes",
+        "order": "Carcharhiniformes",
+        "family": "Carcharhinidae",
+        "genus": "Carcharhinus",
+        "species": "C. melanopterus"
+      },
+      "iucnStatus": "VU",
+      "depthRangeMeters": "0 - 75m",
+      "maxSizeCm": 200.0,
+      "habitat": "",
+      "description": "",
+      "identificationMarkers": [],
+      "hazardLevel": "Caution",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Coral Triangle",
+        "Maldives",
+        "Red Sea"
+      ],
+      "colorPalette": [
+        "#7A8B99",
+        "#111111",
+        "#F4F6F7"
+      ],
+      "heroSymbol": "water.waves"
+    },
+    {
+      "id": "chaetodon_auriga",
+      "inatTaxonId": 52431,
+      "rank": "species",
+      "tier": "tier2",
+      "commonName": "Threadfin Butterflyfish",
+      "chineseName": "扬幡蝴蝶鱼 (人字蝶)",
+      "scientificName": "Chaetodon auriga",
+      "category": "Bony Fishes",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Chordata",
+        "className": "Actinopterygii",
+        "order": "Acanthuriformes",
+        "family": "Chaetodontidae",
+        "genus": "Chaetodon",
+        "species": "C. auriga"
+      },
+      "iucnStatus": "LC",
+      "depthRangeMeters": "1 - 35m",
+      "maxSizeCm": 23.0,
+      "habitat": "",
+      "description": "",
+      "identificationMarkers": [],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Red Sea",
+        "South China Sea",
+        "Hawaii"
+      ],
+      "colorPalette": [
+        "#FFD100",
+        "#F8F9FA",
+        "#1A1A1A"
+      ],
+      "heroSymbol": "fish.fill"
+    }
+  ],
+  "families": [
+    {
+      "id": "family_pomacentridae",
+      "familyName": "Pomacentridae",
+      "commonName": "Damselfishes & Clownfish",
+      "chineseName": "雀鲷科",
+      "description": "Small, brightly colored territorial reef fishes found across tropical and warm-temperate seas. Subfamily Amphiprioninae (anemonefishes) forms obligate mutualistic symbioses with host sea anemones.",
+      "habitat": "Shallow coral reefs, lagoons, and rocky subtidal zones rich in branching corals or host sea anemones."
+    },
+    {
+      "id": "family_acanthuridae",
+      "familyName": "Acanthuridae",
+      "commonName": "Surgeonfishes, Tangs & Unicornfishes",
+      "chineseName": "刺尾鱼科",
+      "description": "Herbivorous and planktivorous reef fishes characterized by laterally compressed bodies and one or more erectile scalpel-like spines on the caudal peduncle.",
+      "habitat": "Surge-swept coral reef crests, outer reef slopes, and rubble zones."
+    },
+    {
+      "id": "family_sphyrnidae",
+      "familyName": "Sphyrnidae",
+      "commonName": "Hammerhead Sharks",
+      "chineseName": "双髻鲨科",
+      "description": "Pelagic and coastal sharks with laterally expanded cephalofoils (hammer-shaped heads) that enhance binocular vision, hydrodynamic lift, and electroreception via Ampullae of Lorenzini.",
+      "habitat": "Continental shelves, oceanic seamounts, island drop-offs, and coastal bays."
+    },
+    {
+      "id": "family_carcharhinidae",
+      "familyName": "Carcharhinidae",
+      "commonName": "Requiem Sharks",
+      "chineseName": "真鲨科",
+      "description": "Active, streamlined migratory and reef-associated sharks with round eyes, internal nictitating membranes, and five gill slits.",
+      "habitat": "Tropical coral reefs, lagoons, drop-offs, and open pelagic waters."
+    },
+    {
+      "id": "family_chaetodontidae",
+      "familyName": "Chaetodontidae",
+      "commonName": "Butterflyfishes",
+      "chineseName": "蝴蝶鱼科",
+      "description": "Laterally compressed diurnal reef fishes with bold eye-bands, false eyespots, and bristle-like teeth adapted for picking coral polyps and small invertebrates.",
+      "habitat": "Shallow coral-rich reefs and lagoon pinnacles across the Indo-Pacific and Atlantic."
+    },
+    {
+      "id": "family_mobulidae",
+      "familyName": "Mobulidae",
+      "commonName": "Manta & Devil Rays",
+      "chineseName": "蝠鲼科",
+      "description": "Large pelagic filter-feeding rays with wing-like pectoral fins and forward-projecting cephalic lobes that channel zooplankton into the mouth.",
+      "habitat": "Open ocean, current-swept reef channels, and shallow cleaning stations."
     }
   ]
 }

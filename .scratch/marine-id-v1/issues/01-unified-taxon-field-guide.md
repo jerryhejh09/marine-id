@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An automated test target runs via `xcodebuild test` and verifies behavior through the catalog module's public interface
-- [ ] Every `Taxon` node has an explicit `rank` (`family`, `genus`, or `species`), `tier` (`tier1` or `tier2`), and `parentId` linking species to genera and genera to families
-- [ ] Resolving a `Tier 2 Taxon` that has no custom description or habitat returns the inherited description and habitat of its ancestor Family `Taxon`
-- [ ] Querying child Taxa for a Family or Genus returns all member species/genera in the catalog, and the **Field Guide** detail view displays those member Taxa for navigation
-- [ ] Searching and filtering the **Field Guide** by English name, Chinese name, scientific name, category, IUCN threatened status, and hazard status passes unit tests
+- [x] An automated test target runs via `xcodebuild test` and verifies behavior through the catalog module's public interface
+- [x] Every `Taxon` node has an explicit `rank` (`family`, `genus`, or `species`), `tier` (`tier1` or `tier2`), and `parentId` linking species to genera and genera to families
+- [x] Resolving a `Tier 2 Taxon` that has no custom description or habitat returns the inherited description and habitat of its ancestor Family `Taxon`
+- [x] Querying child Taxa for a Family or Genus returns all member species/genera in the catalog, and the **Field Guide** detail view displays those member Taxa for navigation
+- [x] Searching and filtering the **Field Guide** by English name, Chinese name, scientific name, category, IUCN threatened status, and hazard status passes unit tests

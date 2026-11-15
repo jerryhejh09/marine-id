@@ -2,19 +2,33 @@ import CoreLocation
 import SwiftUI
 
 struct SpeciesDetailSheetView: View {
-    let species: MarineSpecies
+    let species: Taxon
     let prediction: SpeciesPrediction?
     let capturedImage: UIImage?
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var persistence = PersistenceController.shared
     @ObservedObject private var locationService = LocationService.shared
+    @ObservedObject private var catalog = SpeciesCatalogService.shared
 
+    @State private var activeTaxon: Taxon?
     @State private var isShowingLogModal = false
     @State private var didSaveSighting = false
     @State private var diveSiteName = ""
     @State private var depthMeters: Double = 10.0
     @State private var diverNotes = ""
+
+    private var displayedTaxon: Taxon {
+        activeTaxon ?? species
+    }
+
+    private var directChildTaxa: [Taxon] {
+        catalog.childTaxa(underTaxonId: displayedTaxon.id)
+    }
+
+    private var memberSpeciesList: [Taxon] {
+        catalog.memberSpecies(underTaxonId: displayedTaxon.id)
+    }
 
     var body: some View {
         NavigationStack {
@@ -22,37 +36,58 @@ struct SpeciesDetailSheetView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     heroHeaderCard
 
-                    if let warning = species.hazardWarning, species.hazardLevel != .harmless {
+                    if let warning = displayedTaxon.hazardWarning, displayedTaxon.hazardLevel != .harmless {
                         hazardAlertBanner(warning: warning)
                     }
 
                     quickMetricsRow
 
-                    iucnConservationCard
+                    if displayedTaxon.rank == .species {
+                        iucnConservationCard
+                    }
 
                     descriptionAndHabitatSection
 
-                    identificationMarkersSection
+                    if !displayedTaxon.identificationMarkers.isEmpty {
+                        identificationMarkersSection
+                    }
+
+                    if !directChildTaxa.isEmpty || !memberSpeciesList.isEmpty {
+                        childTaxaSection
+                    }
 
                     taxonomicHierarchySection
 
-                    regionsSection
+                    if !displayedTaxon.regions.isEmpty {
+                        regionsSection
+                    }
                 }
                 .padding(16)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle(species.commonName)
+            .navigationTitle(displayedTaxon.commonName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Close") { dismiss() }
+                    if activeTaxon != nil && activeTaxon?.id != species.id {
+                        Button {
+                            activeTaxon = nil
+                        } label: {
+                            Label("Back", systemImage: "chevron.left")
+                        }
+                    } else {
+                        Button("Close") { dismiss() }
+                    }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         isShowingLogModal = true
                     } label: {
-                        Label(didSaveSighting ? "Logged" : "Log Sighting", systemImage: didSaveSighting ? "checkmark.circle.fill" : "plus.viewfinder")
-                            .font(.subheadline.weight(.semibold))
+                        Label(
+                            didSaveSighting ? "Logged" : "Log Sighting",
+                            systemImage: didSaveSighting ? "checkmark.circle.fill" : "plus.viewfinder"
+                        )
+                        .font(.subheadline.weight(.semibold))
                     }
                     .disabled(didSaveSighting)
                 }
@@ -71,7 +106,7 @@ struct SpeciesDetailSheetView: View {
     private var heroHeaderCard: some View {
         ZStack(alignment: .bottomLeading) {
             LinearGradient(
-                colors: [species.primaryColor, species.secondaryColor, Color.black.opacity(0.85)],
+                colors: [displayedTaxon.primaryColor, displayedTaxon.secondaryColor, Color.black.opacity(0.85)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -80,31 +115,40 @@ struct SpeciesDetailSheetView: View {
             HStack(alignment: .bottom, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        Text(species.category.uppercased())
+                        Text(displayedTaxon.rank.displayName.uppercased())
+                            .font(.caption2.weight(.heavy))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.cyan.opacity(0.32), in: Capsule())
+                            .foregroundColor(.white)
+
+                        Text(displayedTaxon.category.uppercased())
                             .font(.caption2.weight(.heavy))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(Color.white.opacity(0.22), in: Capsule())
                             .foregroundColor(.white)
 
-                        Text("iNat #\(species.inatTaxonId)")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundColor(.white.opacity(0.8))
+                        if displayedTaxon.rank == .species {
+                            Text(displayedTaxon.tier == .tier1 ? "TIER 1 FEATURED" : "TIER 2 • FAMILY PROFILE")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundColor(.white.opacity(0.85))
+                        }
                     }
 
-                    Text(species.commonName)
+                    Text(displayedTaxon.commonName)
                         .font(.title2.weight(.bold))
                         .foregroundColor(.white)
 
-                    Text(species.chineseName)
+                    Text(displayedTaxon.chineseName)
                         .font(.subheadline.weight(.medium))
                         .foregroundColor(.white.opacity(0.92))
 
-                    Text(species.scientificName)
+                    Text(displayedTaxon.scientificName)
                         .font(.subheadline.italic())
                         .foregroundColor(.white.opacity(0.85))
 
-                    if let prediction = prediction {
+                    if let prediction = prediction, displayedTaxon.id == species.id {
                         HStack(spacing: 8) {
                             ProgressView(value: prediction.confidence)
                                 .tint(.cyan)
@@ -119,7 +163,7 @@ struct SpeciesDetailSheetView: View {
 
                 Spacer()
 
-                Image(systemName: species.heroSymbol)
+                Image(systemName: displayedTaxon.heroSymbol)
                     .font(.system(size: 48, weight: .bold))
                     .foregroundColor(.white.opacity(0.3))
             }
@@ -132,14 +176,14 @@ struct SpeciesDetailSheetView: View {
 
     private func hazardAlertBanner(warning: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: species.hazardLevel.iconName)
+            Image(systemName: displayedTaxon.hazardLevel.iconName)
                 .font(.title2.weight(.bold))
-                .foregroundColor(species.hazardLevel.color)
+                .foregroundColor(displayedTaxon.hazardLevel.color)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("MARINE SAFETY ALERT: \(species.hazardLevel.rawValue.uppercased())")
+                Text("MARINE SAFETY ALERT: \(displayedTaxon.hazardLevel.rawValue.uppercased())")
                     .font(.caption.weight(.heavy))
-                    .foregroundColor(species.hazardLevel.color)
+                    .foregroundColor(displayedTaxon.hazardLevel.color)
                 Text(warning)
                     .font(.footnote)
                     .foregroundColor(.primary)
@@ -147,12 +191,12 @@ struct SpeciesDetailSheetView: View {
         }
         .padding(14)
         .background(
-            species.hazardLevel.color.opacity(0.14),
+            displayedTaxon.hazardLevel.color.opacity(0.14),
             in: RoundedRectangle(cornerRadius: 16, style: .continuous)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(species.hazardLevel.color.opacity(0.5), lineWidth: 1)
+                .stroke(displayedTaxon.hazardLevel.color.opacity(0.5), lineWidth: 1)
         )
     }
 
@@ -160,9 +204,9 @@ struct SpeciesDetailSheetView: View {
 
     private var quickMetricsRow: some View {
         HStack(spacing: 12) {
-            metricTile(icon: "arrow.up.and.down.circle.fill", title: "Depth Range", value: species.depthRangeMeters, tint: .blue)
-            metricTile(icon: "ruler.fill", title: "Max Size", value: species.formattedMaxSize, tint: .teal)
-            metricTile(icon: species.hazardLevel.iconName, title: "Hazard", value: species.hazardLevel.rawValue, tint: species.hazardLevel.color)
+            metricTile(icon: "arrow.up.and.down.circle.fill", title: "Depth Range", value: displayedTaxon.depthRangeMeters, tint: .blue)
+            metricTile(icon: "ruler.fill", title: "Max Size", value: displayedTaxon.formattedMaxSize, tint: .teal)
+            metricTile(icon: displayedTaxon.hazardLevel.iconName, title: "Hazard", value: displayedTaxon.hazardLevel.rawValue, tint: displayedTaxon.hazardLevel.color)
         }
     }
 
@@ -192,14 +236,14 @@ struct SpeciesDetailSheetView: View {
                 Label("IUCN Red List Status", systemImage: "globe.asia.australia.fill")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(species.iucnStatus.fullName)
+                Text(displayedTaxon.iucnStatus.fullName)
                     .font(.caption.weight(.bold))
-                    .foregroundColor(species.iucnStatus.badgeColor)
+                    .foregroundColor(displayedTaxon.iucnStatus.badgeColor)
             }
 
             HStack(spacing: 6) {
                 ForEach(IUCNStatus.allCases) { status in
-                    let isSelected = (status == species.iucnStatus)
+                    let isSelected = (status == displayedTaxon.iucnStatus)
                     Text(status.rawValue)
                         .font(.caption.weight(.heavy))
                         .frame(maxWidth: .infinity)
@@ -220,9 +264,20 @@ struct SpeciesDetailSheetView: View {
 
     private var descriptionAndHabitatSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Field Overview")
-                .font(.headline)
-            Text(species.description)
+            HStack {
+                Text(displayedTaxon.tier == .tier2 ? "Family Ecological Overview (\(displayedTaxon.taxonomy.family))" : "Field Overview")
+                    .font(.headline)
+                Spacer()
+                if displayedTaxon.tier == .tier2 {
+                    Text("Inherited from Family")
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.blue.opacity(0.14), in: Capsule())
+                        .foregroundColor(.blue)
+                }
+            }
+            Text(displayedTaxon.description)
                 .font(.subheadline)
                 .foregroundColor(.primary)
 
@@ -231,7 +286,7 @@ struct SpeciesDetailSheetView: View {
             Label("Habitat & Ecology", systemImage: "water.waves")
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.blue)
-            Text(species.habitat)
+            Text(displayedTaxon.habitat)
                 .font(.subheadline)
                 .foregroundColor(.secondary)
         }
@@ -246,7 +301,7 @@ struct SpeciesDetailSheetView: View {
             Label("Key Visual Diagnostic Markers", systemImage: "eye.fill")
                 .font(.headline)
 
-            ForEach(species.identificationMarkers, id: \.self) { marker in
+            ForEach(displayedTaxon.identificationMarkers, id: \.self) { marker in
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "checkmark.seal.fill")
                         .foregroundColor(.cyan)
@@ -261,24 +316,109 @@ struct SpeciesDetailSheetView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
-    // MARK: - Taxonomic Hierarchy
+    // MARK: - Child Taxa Section (For Family & Genus Pages)
+
+    private var childTaxaSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if displayedTaxon.rank == .family && !directChildTaxa.isEmpty {
+                Label("Member Genera in \(displayedTaxon.scientificName) (\(directChildTaxa.count))", systemImage: "point.3.connected.trianglepath.dotted")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.secondary)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(directChildTaxa) { genusTaxon in
+                            Button {
+                                activeTaxon = genusTaxon
+                            } label: {
+                                Text(genusTaxon.scientificName)
+                                    .font(.caption.italic().weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.cyan.opacity(0.15), in: Capsule())
+                                    .foregroundColor(.blue)
+                            }
+                        }
+                    }
+                }
+                Divider()
+            }
+
+            Label("Member Species in \(displayedTaxon.scientificName) (\(memberSpeciesList.count))", systemImage: "fish.fill")
+                .font(.headline)
+
+            ForEach(memberSpeciesList) { member in
+                Button {
+                    activeTaxon = member
+                } label: {
+                    HStack(spacing: 12) {
+                        Circle()
+                            .fill(member.primaryColor)
+                            .frame(width: 12, height: 12)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(member.commonName)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.primary)
+                            Text("\(member.chineseName) • \(member.scientificName)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Text(member.iucnStatus.rawValue)
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(member.iucnStatus.badgeColor, in: Capsule())
+                            .foregroundColor(.white)
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    // MARK: - Taxonomic Hierarchy (With Tap Navigation to Family/Genus)
 
     private var taxonomicHierarchySection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Taxonomic Hierarchy", systemImage: "list.bullet.indent")
                 .font(.headline)
 
-            ForEach(Array(species.taxonomy.ranks.enumerated()), id: \.offset) { index, item in
+            ForEach(Array(displayedTaxon.taxonomy.ranks.enumerated()), id: \.offset) { index, item in
                 HStack {
                     Text(item.label)
                         .font(.caption.weight(.semibold))
                         .foregroundColor(.secondary)
                         .frame(width: 72, alignment: .leading)
-                    Text(item.value)
-                        .font(index >= 5 ? .subheadline.italic().weight(.medium) : .subheadline.weight(.medium))
+
+                    if let targetId = item.targetTaxonId,
+                       let linkedTaxon = catalog.taxon(forId: targetId),
+                       linkedTaxon.id != displayedTaxon.id {
+                        Button {
+                            activeTaxon = linkedTaxon
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(item.value)
+                                    .font(index >= 5 ? .subheadline.italic().weight(.semibold) : .subheadline.weight(.semibold))
+                                    .foregroundColor(.blue)
+                                Image(systemName: "arrow.up.forward.circle.fill")
+                                    .font(.caption)
+                                    .foregroundColor(.blue)
+                            }
+                        }
+                    } else {
+                        Text(item.value)
+                            .font(index >= 5 ? .subheadline.italic().weight(.medium) : .subheadline.weight(.medium))
+                    }
                     Spacer()
                 }
-                if index < species.taxonomy.ranks.count - 1 {
+                if index < displayedTaxon.taxonomy.ranks.count - 1 {
                     Divider()
                 }
             }
@@ -296,7 +436,7 @@ struct SpeciesDetailSheetView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(species.regions, id: \.self) { region in
+                    ForEach(displayedTaxon.regions, id: \.self) { region in
                         Text(region)
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 12)
@@ -338,12 +478,12 @@ struct SpeciesDetailSheetView: View {
     private var logSightingFormSheet: some View {
         NavigationStack {
             Form {
-                Section("Species") {
+                Section("Taxon (\(displayedTaxon.rank.displayName))") {
                     HStack {
-                        Text(species.commonName)
+                        Text(displayedTaxon.commonName)
                             .fontWeight(.semibold)
                         Spacer()
-                        Text(species.scientificName)
+                        Text(displayedTaxon.scientificName)
                             .italic()
                             .foregroundColor(.secondary)
                     }
@@ -385,10 +525,10 @@ struct SpeciesDetailSheetView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        let imageToSave = capturedImage ?? SpeciesCatalogService.shared.renderSpecimenSampleImage(for: species)
+                        let imageToSave = capturedImage ?? SpeciesCatalogService.shared.renderSpecimenSampleImage(for: displayedTaxon)
                         let coord = locationService.currentLocation?.coordinate
                         persistence.addSighting(
-                            species: species,
+                            species: displayedTaxon,
                             confidence: prediction?.confidence ?? 1.0,
                             image: imageToSave,
                             latitude: coord?.latitude,
