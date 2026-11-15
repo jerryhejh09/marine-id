@@ -1,0 +1,284 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* MarineIDApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* MarineIDApp.swift */; };
+		A10000020000000000000001 /* MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineSpecies.swift */; };
+		A10000030000000000000001 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* PersistenceController.swift */; };
+		A10000040000000000000001 /* SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* SpeciesCatalogService.swift */; };
+		A10000050000000000000001 /* VisionClassifierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* VisionClassifierService.swift */; };
+		A10000060000000000000001 /* CameraSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000060000000000000001 /* CameraSessionController.swift */; };
+		A10000070000000000000001 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000070000000000000001 /* LocationService.swift */; };
+		A10000080000000000000001 /* CameraIdentifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000080000000000000001 /* CameraIdentifyView.swift */; };
+		A10000090000000000000001 /* SpeciesDetailSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000090000000000000001 /* SpeciesDetailSheetView.swift */; };
+		A100000A0000000000000001 /* EncyclopediaListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000A0000000000000001 /* EncyclopediaListView.swift */; };
+		A100000B0000000000000001 /* SightingsLogbookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000B0000000000000001 /* SightingsLogbookView.swift */; };
+		A100000C0000000000000001 /* marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* marine_species.json */; };
+		A100000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00000010000000000000001 /* MarineID.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MarineID.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000010000000000000001 /* MarineIDApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/App/MarineIDApp.swift; sourceTree = "<group>"; };
+		A20000020000000000000001 /* MarineSpecies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Models/MarineSpecies.swift; sourceTree = "<group>"; };
+		A20000030000000000000001 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/PersistenceController.swift; sourceTree = "<group>"; };
+		A20000040000000000000001 /* SpeciesCatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/SpeciesCatalogService.swift; sourceTree = "<group>"; };
+		A20000050000000000000001 /* VisionClassifierService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/VisionClassifierService.swift; sourceTree = "<group>"; };
+		A20000060000000000000001 /* CameraSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/CameraSessionController.swift; sourceTree = "<group>"; };
+		A20000070000000000000001 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/LocationService.swift; sourceTree = "<group>"; };
+		A20000080000000000000001 /* CameraIdentifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Camera/CameraIdentifyView.swift; sourceTree = "<group>"; };
+		A20000090000000000000001 /* SpeciesDetailSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/SpeciesDetailSheetView.swift; sourceTree = "<group>"; };
+		A200000A0000000000000001 /* EncyclopediaListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Encyclopedia/EncyclopediaListView.swift; sourceTree = "<group>"; };
+		A200000B0000000000000001 /* SightingsLogbookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Logbook/SightingsLogbookView.swift; sourceTree = "<group>"; };
+		A200000C0000000000000001 /* marine_species.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MarineID/Resources/marine_species.json; sourceTree = "<group>"; };
+		A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/MarineSpeciesClassifier.mlmodelc; sourceTree = "<group>"; };
+		A200000E0000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = MarineID/Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A20000010000000000000001 /* MarineIDApp.swift */,
+				A20000020000000000000001 /* MarineSpecies.swift */,
+				A20000030000000000000001 /* PersistenceController.swift */,
+				A20000040000000000000001 /* SpeciesCatalogService.swift */,
+				A20000050000000000000001 /* VisionClassifierService.swift */,
+				A20000060000000000000001 /* CameraSessionController.swift */,
+				A20000070000000000000001 /* LocationService.swift */,
+				A20000080000000000000001 /* CameraIdentifyView.swift */,
+				A20000090000000000000001 /* SpeciesDetailSheetView.swift */,
+				A200000A0000000000000001 /* EncyclopediaListView.swift */,
+				A200000B0000000000000001 /* SightingsLogbookView.swift */,
+				A200000C0000000000000001 /* marine_species.json */,
+				A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */,
+				A200000E0000000000000001 /* Info.plist */,
+				A40000020000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A40000020000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00000010000000000000001 /* MarineID.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000010000000000000001 /* MarineID */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000020000000000000001 /* Build configuration list for PBXNativeTarget "MarineID" */;
+			buildPhases = (
+				A70000010000000000000001 /* Sources */,
+				A30000010000000000000001 /* Frameworks */,
+				A80000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MarineID;
+			productName = MarineID;
+			productReference = A00000010000000000000001 /* MarineID.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A90000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = A60000010000000000000001 /* Build configuration list for PBXProject "MarineID" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A40000010000000000000001;
+			productRefGroup = A40000020000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A50000010000000000000001 /* MarineID */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A80000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A100000C0000000000000001 /* marine_species.json in Resources */,
+				A100000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A70000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* MarineIDApp.swift in Sources */,
+				A10000020000000000000001 /* MarineSpecies.swift in Sources */,
+				A10000030000000000000001 /* PersistenceController.swift in Sources */,
+				A10000040000000000000001 /* SpeciesCatalogService.swift in Sources */,
+				A10000050000000000000001 /* VisionClassifierService.swift in Sources */,
+				A10000060000000000000001 /* CameraSessionController.swift in Sources */,
+				A10000070000000000000001 /* LocationService.swift in Sources */,
+				A10000080000000000000001 /* CameraIdentifyView.swift in Sources */,
+				A10000090000000000000001 /* SpeciesDetailSheetView.swift in Sources */,
+				A100000A0000000000000001 /* EncyclopediaListView.swift in Sources */,
+				A100000B0000000000000001 /* SightingsLogbookView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AA0000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MarineID/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				OTHER_SWIFT_FLAGS = "-disable-sandbox";
+				PRODUCT_BUNDLE_IDENTIFIER = com.marineid.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MarineID/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				OTHER_SWIFT_FLAGS = "-disable-sandbox";
+				PRODUCT_BUNDLE_IDENTIFIER = com.marineid.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A60000010000000000000001 /* Build configuration list for PBXProject "MarineID" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000010000000000000001 /* Debug */,
+				AA0000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000020000000000000001 /* Build configuration list for PBXNativeTarget "MarineID" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000030000000000000001 /* Debug */,
+				AA0000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A90000010000000000000001 /* Project object */;
+}

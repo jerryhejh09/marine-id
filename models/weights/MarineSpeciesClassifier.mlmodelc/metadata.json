@@ -1,0 +1,94 @@
+[
+  {
+    "metadataOutputVersion" : "3.0",
+    "userDefinedMetadata" : {
+      "input_resolution" : "224x224",
+      "taxonomy_source" : "iNaturalist Marine Subset"
+    },
+    "classLabels" : [
+      "amphiprion_ocellaris",
+      "paracanthurus_hepatus",
+      "pterois_volitans",
+      "cheilinus_undulatus",
+      "rhincodon_typus",
+      "mobula_alfredi",
+      "sphyrna_lewini",
+      "triaenodon_obesus",
+      "chelonia_mydas",
+      "eretmochelys_imbricata",
+      "hapalochlaena_lunulata",
+      "hexabranchus_sanguineus",
+      "odontodactylus_scyllarus",
+      "zanclus_cornutus",
+      "mola_mola",
+      "megaptera_novaeangliae",
+      "tursiops_truncatus",
+      "acropora_cervicornis",
+      "aurelia_aurita",
+      "gymnothorax_javanicus"
+    ],
+    "availability" : {
+      "macOS" : "10.15",
+      "tvOS" : "13.0",
+      "visionOS" : "1.0",
+      "watchOS" : "6.0",
+      "iOS" : "13.0",
+      "macCatalyst" : "13.0"
+    },
+    "inputSchema" : [
+      {
+        "height" : "224",
+        "colorspace" : "RGB",
+        "isOptional" : "0",
+        "width" : "224",
+        "isColor" : "1",
+        "formattedType" : "Image (Color 224 × 224)",
+        "hasSizeFlexibility" : "0",
+        "type" : "Image",
+        "shortDescription" : "Input underwater or marine organism photo (224x224 RGB)",
+        "name" : "image"
+      }
+    ],
+    "outputSchema" : [
+      {
+        "isOptional" : "0",
+        "keyType" : "String",
+        "formattedType" : "Dictionary (String → Double)",
+        "type" : "Dictionary",
+        "name" : "classLabelProbs",
+        "shortDescription" : "Probability distribution over marine species IDs"
+      },
+      {
+        "isOptional" : "0",
+        "formattedType" : "String",
+        "type" : "String",
+        "name" : "classLabel",
+        "shortDescription" : "Predicted marine species identifier"
+      }
+    ],
+    "modelParameters" : [
+
+    ],
+    "storagePrecision" : "Float32",
+    "neuralNetworkLayerTypeHistogram" : {
+      "Softmax" : 1,
+      "PoolingAverage" : 1,
+      "InnerProduct" : 1
+    },
+    "method" : "predict",
+    "version" : "1.0.0",
+    "isUpdatable" : "0",
+    "specificationVersion" : 4,
+    "stateSchema" : [
+
+    ],
+    "computePrecision" : "Float16",
+    "shortDescription" : "Marine ID On-Device Classifier (20 Marine Taxa, iNaturalist Taxonomy)",
+    "license" : "MIT \/ CC-BY-4.0",
+    "generatedClassName" : "MarineSpeciesClassifier",
+    "author" : "Marine ID Project",
+    "modelType" : {
+      "name" : "MLModelType_neuralNetworkClassifier"
+    }
+  }
+]

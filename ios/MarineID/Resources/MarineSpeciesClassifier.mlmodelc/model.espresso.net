@@ -1,0 +1,83 @@
+{
+  "layers" : [
+    {
+      "pad_r" : 0,
+      "debug_info" : "global_pool",
+      "pad_fill_mode" : 0,
+      "pad_b" : 0,
+      "pad_l" : 0,
+      "size_x" : 224,
+      "is_global" : 1,
+      "top" : "pooled_features",
+      "top_shape_style" : 0,
+      "stride_x" : 1,
+      "avg_or_max" : 0,
+      "average_count_exclude_padding" : 0,
+      "type" : "pool",
+      "name" : "global_pool",
+      "pad_t" : 0,
+      "stride_y" : 1,
+      "bottom" : "image",
+      "weights" : {
+
+      },
+      "pad_mode" : 2,
+      "size_y" : 224,
+      "pad_value" : 0
+    },
+    {
+      "nB" : 3,
+      "top" : "raw_logits",
+      "has_biases" : 1,
+      "weights" : {
+
+      },
+      "nC" : 20,
+      "blob_weights" : 3,
+      "type" : "inner_product",
+      "has_relu" : 0,
+      "bottom" : "pooled_features",
+      "blob_biases" : 1,
+      "has_tanh" : 0,
+      "debug_info" : "species_logits",
+      "name" : "species_logits",
+      "has_prelu" : 0
+    },
+    {
+      "bottom" : "raw_logits",
+      "attributes" : {
+        "is_output" : 1
+      },
+      "weights" : {
+
+      },
+      "debug_info" : "softmax",
+      "top" : "classLabelProbs",
+      "C" : 2,
+      "type" : "softmax",
+      "name" : "softmax"
+    }
+  ],
+  "transform_params" : {
+    "image" : {
+      "bias_a" : 0,
+      "bias_g" : 0,
+      "bias_r" : 0,
+      "bias_b" : 0,
+      "center_mean" : 0,
+      "is_network_bgr" : 0,
+      "scale" : 1
+    }
+  },
+  "storage" : "model.espresso.weights",
+  "metadata_in_weights" : [
+
+  ],
+  "properties" : {
+
+  },
+  "analyses" : {
+
+  },
+  "format_version" : 200
+}
