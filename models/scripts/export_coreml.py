@@ -34,10 +34,23 @@ DEFAULT_WEIGHTS_DIR = REPO_ROOT / "models" / "weights"
 IOS_RESOURCES_DIR = REPO_ROOT / "ios" / "MarineID" / "Resources"
 
 
+NEGATIVE_BACKGROUND_ANCHORS = [
+    "__neg_diver",
+    "__neg_gear",
+    "__neg_empty_water",
+    "__neg_land_object",
+]
+
+
 def load_class_labels(species_json_path: Path) -> list[str]:
     with open(species_json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
-    return [item["id"] for item in data["species"]]
+    species_labels = [
+        item["id"]
+        for item in data["species"]
+        if item.get("rank", "species") == "species"
+    ]
+    return species_labels + NEGATIVE_BACKGROUND_ANCHORS
 
 
 def export_starter_model(species_json_path: Path, output_dir: Path, compile_for_ios: bool = True) -> None:

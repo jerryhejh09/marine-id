@@ -32,7 +32,7 @@
       "weights" : {
 
       },
-      "nC" : 20,
+      "nC" : 29,
       "blob_weights" : 3,
       "type" : "inner_product",
       "has_relu" : 0,

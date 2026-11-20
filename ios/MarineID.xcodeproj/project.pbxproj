@@ -20,10 +20,13 @@
 		A100000B0000000000000001 /* SightingsLogbookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000B0000000000000001 /* SightingsLogbookView.swift */; };
 		A100000C0000000000000001 /* marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* marine_species.json */; };
 		A100000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */; };
+		A100000F0000000000000001 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* ScanEngine.swift */; };
 		B10000010000000000000001 /* FieldGuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* FieldGuideCatalogTests.swift */; };
 		B10000020000000000000001 /* MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineSpecies.swift */; };
 		B10000030000000000000001 /* SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* SpeciesCatalogService.swift */; };
 		B10000040000000000000001 /* marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* marine_species.json */; };
+		B10000050000000000000001 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* ScanEngine.swift */; };
+		B10000060000000000000001 /* ScanEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* ScanEngineTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,8 +45,10 @@
 		A200000C0000000000000001 /* marine_species.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MarineID/Resources/marine_species.json; sourceTree = "<group>"; };
 		A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/MarineSpeciesClassifier.mlmodelc; sourceTree = "<group>"; };
 		A200000E0000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = MarineID/Info.plist; sourceTree = "<group>"; };
+		A200000F0000000000000001 /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/ScanEngine.swift; sourceTree = "<group>"; };
 		B00000010000000000000001 /* MarineIDTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MarineIDTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000010000000000000001 /* FieldGuideCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/FieldGuideCatalogTests.swift; sourceTree = "<group>"; };
+		B20000020000000000000001 /* ScanEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/ScanEngineTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,7 +86,9 @@
 				A200000C0000000000000001 /* marine_species.json */,
 				A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */,
 				A200000E0000000000000001 /* Info.plist */,
+				A200000F0000000000000001 /* ScanEngine.swift */,
 				B20000010000000000000001 /* FieldGuideCatalogTests.swift */,
+				B20000020000000000000001 /* ScanEngineTests.swift */,
 				A40000020000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -197,6 +204,7 @@
 				A10000090000000000000001 /* SpeciesDetailSheetView.swift in Sources */,
 				A100000A0000000000000001 /* EncyclopediaListView.swift in Sources */,
 				A100000B0000000000000001 /* SightingsLogbookView.swift in Sources */,
+				A100000F0000000000000001 /* ScanEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -207,6 +215,8 @@
 				B10000010000000000000001 /* FieldGuideCatalogTests.swift in Sources */,
 				B10000020000000000000001 /* MarineSpecies.swift in Sources */,
 				B10000030000000000000001 /* SpeciesCatalogService.swift in Sources */,
+				B10000050000000000000001 /* ScanEngine.swift in Sources */,
+				B10000060000000000000001 /* ScanEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

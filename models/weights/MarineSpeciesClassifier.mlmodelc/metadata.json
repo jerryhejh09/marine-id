@@ -25,7 +25,16 @@
       "tursiops_truncatus",
       "acropora_cervicornis",
       "aurelia_aurita",
-      "gymnothorax_javanicus"
+      "gymnothorax_javanicus",
+      "amphiprion_percula",
+      "amphiprion_clarkii",
+      "sphyrna_mokarran",
+      "carcharhinus_melanopterus",
+      "chaetodon_auriga",
+      "__neg_diver",
+      "__neg_gear",
+      "__neg_empty_water",
+      "__neg_land_object"
     ],
     "availability" : {
       "macOS" : "10.15",
@@ -83,7 +92,7 @@
 
     ],
     "computePrecision" : "Float16",
-    "shortDescription" : "Marine ID On-Device Classifier (20 Marine Taxa, iNaturalist Taxonomy)",
+    "shortDescription" : "Marine ID On-Device Classifier (29 Marine Taxa, iNaturalist Taxonomy)",
     "license" : "MIT \/ CC-BY-4.0",
     "generatedClassName" : "MarineSpeciesClassifier",
     "author" : "Marine ID Project",

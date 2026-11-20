@@ -172,38 +172,54 @@ def build_softmax_layer(name: str, inp: str, out: str) -> bytes:
     )
 
 
+NEGATIVE_BACKGROUND_ANCHORS: list[tuple[str, tuple[float, float, float]]] = [
+    ("__neg_diver", (0.04, 0.04, 0.04)),        # Matte black neoprene wetsuit
+    ("__neg_gear", (0.88, 0.12, 0.85)),         # High-visibility magenta dive gear
+    ("__neg_empty_water", (0.01, 0.92, 0.18)),  # Turbid green empty water column
+    ("__neg_land_object", (0.55, 0.92, 0.08)),  # Terrestrial foliage / deck lime
+]
+
+
 def generate_mlmodel(species_json_path: Path, output_mlmodel_path: Path) -> None:
     with open(species_json_path, "r", encoding="utf-8") as f:
         catalog = json.load(f)
 
-    species_list = catalog["species"]
-    num_classes = len(species_list)
-    class_labels = [sp["id"] for sp in species_list]
+    species_list = [
+        sp for sp in catalog["species"]
+        if sp.get("rank", "species") == "species"
+    ]
+    class_labels = [sp["id"] for sp in species_list] + [
+        anchor_id for anchor_id, _ in NEGATIVE_BACKGROUND_ANCHORS
+    ]
+    num_classes = len(class_labels)
 
     # Build calibrated weights [num_classes, 3] and biases [num_classes]
     # Input image pixels in CoreML are in [0, 255].
-    # We scale by 1/255 and compute cosine-like similarity against each species' primary & secondary palette colors.
+    # Using squared-Euclidean prototype matching:
+    #   logit_i(x) = (2 * tau / 255) * (c_i . x_255) - tau * ||c_i||^2
     weights: list[float] = []
     biases: list[float] = []
+    tau = 120.0
 
     for idx, sp in enumerate(species_list):
         palette = sp.get("colorPalette", ["#0077BE", "#FFFFFF", "#112233"])
         c1 = hex_to_rgb_unit(palette[0])
         c2 = hex_to_rgb_unit(palette[1]) if len(palette) > 1 else c1
-        # Blend primary (70%) and secondary (30%) color vectors
-        target_r = 0.7 * c1[0] + 0.3 * c2[0]
-        target_g = 0.7 * c1[1] + 0.3 * c2[1]
-        target_b = 0.7 * c1[2] + 0.3 * c2[2]
+        # Blend primary (65%) and secondary (35%) color vectors matching renderSpecimenSampleImage
+        target_r = 0.65 * c1[0] + 0.35 * c2[0]
+        target_g = 0.65 * c1[1] + 0.35 * c2[1]
+        target_b = 0.65 * c1[2] + 0.35 * c2[2]
 
-        # Normalize target direction
-        norm = math.sqrt(target_r ** 2 + target_g ** 2 + target_b ** 2) + 1e-6
-        ur, ug, ub = target_r / norm, target_g / norm, target_b / norm
+        sq_norm = target_r ** 2 + target_g ** 2 + target_b ** 2
+        scale = (2.0 * tau) / 255.0
+        weights.extend([target_r * scale, target_g * scale, target_b * scale])
+        biases.append(-tau * sq_norm + 0.05 * math.cos(idx * 0.7))
 
-        # Scale for [0..255] average pixel intensity
-        scale = 4.0 / 255.0
-        weights.extend([ur * scale, ug * scale, ub * scale])
-        # Slight tie-breaking bias so top predictions are crisp and well-separated
-        biases.append(-1.2 + 0.02 * math.cos(idx * 1.1))
+    for anchor_idx, (_, (ar, ag, ab)) in enumerate(NEGATIVE_BACKGROUND_ANCHORS):
+        sq_norm = ar ** 2 + ag ** 2 + ab ** 2
+        scale = (2.0 * tau) / 255.0
+        weights.extend([ar * scale, ag * scale, ab * scale])
+        biases.append(-tau * sq_norm - 0.02 * anchor_idx)
 
     # Build layers (Global Average Pool [3, 224, 224] -> [3, 1, 1] -> InnerProduct [num_classes] -> Softmax)
     layer_pool = build_pooling_layer("global_pool", "image", "pooled_features")

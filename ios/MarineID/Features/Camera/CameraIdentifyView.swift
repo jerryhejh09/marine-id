@@ -30,6 +30,15 @@ struct CameraPreviewLayerView: UIViewRepresentable {
     }
 }
 
+// MARK: - Sheet Selection Context
+
+struct ScanSheetSelection: Identifiable {
+    let id = UUID()
+    let taxon: Taxon
+    let prediction: SpeciesPrediction?
+    let scanResult: ScanResult?
+}
+
 // MARK: - Main Camera & On-Device Identification View
 
 struct CameraIdentifyView: View {
@@ -38,8 +47,7 @@ struct CameraIdentifyView: View {
     @ObservedObject private var catalog = SpeciesCatalogService.shared
 
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var selectedPredictionForSheet: SpeciesPrediction?
-    @State private var selectedSpeciesForLogbook: MarineSpecies?
+    @State private var activeSheetSelection: ScanSheetSelection?
 
     var body: some View {
         NavigationStack {
@@ -58,9 +66,9 @@ struct CameraIdentifyView: View {
 
                     Spacer()
 
-                    // Live Top Predictions Card
-                    if !classifier.topPredictions.isEmpty {
-                        livePredictionsCard
+                    // Three-State Scan HUD Card
+                    if let latestScan = classifier.latestScan {
+                        threeStateScanCard(for: latestScan)
                     }
 
                     // Bottom Camera Controls
@@ -81,22 +89,41 @@ struct CameraIdentifyView: View {
                        let uiImage = UIImage(data: data) {
                         await MainActor.run {
                             cameraController.capturedImage = uiImage
-                            classifier.classifyImage(uiImage) { predictions in
-                                if let top = predictions.first {
-                                    selectedPredictionForSheet = top
-                                }
+                            classifier.scanImage(uiImage) { scanResult in
+                                openDetailSheetIfRecognized(for: scanResult)
                             }
                         }
                     }
                 }
             }
-            .sheet(item: $selectedPredictionForSheet) { prediction in
+            .sheet(item: $activeSheetSelection) { selection in
                 SpeciesDetailSheetView(
-                    species: prediction.species,
-                    prediction: prediction,
-                    capturedImage: cameraController.capturedImage
+                    species: selection.taxon,
+                    prediction: selection.prediction,
+                    capturedImage: cameraController.capturedImage,
+                    scanResult: selection.scanResult
                 )
             }
+        }
+    }
+
+    private func openDetailSheetIfRecognized(for scan: ScanResult) {
+        switch scan.outcome {
+        case .speciesMatch(let top, _):
+            activeSheetSelection = ScanSheetSelection(
+                taxon: top.taxon,
+                prediction: top.asSpeciesPrediction,
+                scanResult: scan
+            )
+        case .higherRankFallback(let rankTaxon, let aggregatedConfidence, _):
+            activeSheetSelection = ScanSheetSelection(
+                taxon: rankTaxon,
+                prediction: SpeciesPrediction(species: rankTaxon, confidence: aggregatedConfidence, rank: 1),
+                scanResult: scan
+            )
+        case .unrecognized:
+            // Block one-tap verified species logging when no marine organism is recognized
+            break
         }
     }
 
@@ -129,8 +156,8 @@ struct CameraIdentifyView: View {
                             )
                             .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
 
-                        if let simSpecies = cameraController.activeSimulatorSpecies {
-                            Text("Simulated Underwater Feed: \(simSpecies.commonName)")
+                        if let scenario = cameraController.activeSimulatorScenario {
+                            Text("Simulated Underwater Feed: \(scenario.title)")
                                 .font(.caption.weight(.medium))
                                 .foregroundColor(.cyan.opacity(0.9))
                                 .padding(.horizontal, 12)
@@ -163,7 +190,7 @@ struct CameraIdentifyView: View {
                 Circle()
                     .fill(classifier.isModelLoaded ? Color.green : Color.orange)
                     .frame(width: 8, height: 8)
-                Text("OFFLINE COREML")
+                Text("OFFLINE BIOCLIP SCAN")
                     .font(.caption2.weight(.bold))
                     .foregroundColor(.white)
                 Text(String(format: "%.1f ms", classifier.lastInferenceTimeMs))
@@ -190,13 +217,26 @@ struct CameraIdentifyView: View {
         }
     }
 
-    // MARK: - Simulator Specimen Selector
+    // MARK: - Simulator Specimen & Three-State Scenario Selector
 
     private var simulatorSpecimenSelectorStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                // Preset buttons for HigherRankFallback & Unrecognized verification
+                scenarioPill(
+                    scenario: .murkyGenusFallback,
+                    tint: .teal,
+                    icon: "square.stack.3d.up.fill"
+                )
+                scenarioPill(
+                    scenario: .negativeAnchor(.gear),
+                    tint: .orange,
+                    icon: "eye.slash.fill"
+                )
+
                 ForEach(catalog.allSpecies) { sp in
-                    let isSelected = cameraController.activeSimulatorSpecies?.id == sp.id
+                    let scenario = SimulatorScanScenario.species(sp)
+                    let isSelected = cameraController.activeSimulatorScenario == scenario
                     Button {
                         cameraController.selectSimulatorSpecimen(sp)
                     } label: {
@@ -226,91 +266,267 @@ struct CameraIdentifyView: View {
         }
     }
 
-    // MARK: - Live Predictions HUD Card
+    private func scenarioPill(scenario: SimulatorScanScenario, tint: Color, icon: String) -> some View {
+        let isSelected = cameraController.activeSimulatorScenario == scenario
+        return Button {
+            cameraController.selectSimulatorScenario(scenario)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(tint)
+                Text(scenario.title)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
+            .background(
+                isSelected ? tint.opacity(0.35) : Color.black.opacity(0.45),
+                in: Capsule()
+            )
+            .overlay(
+                Capsule()
+                    .stroke(isSelected ? tint : Color.white.opacity(0.2), lineWidth: 1)
+            )
+            .foregroundColor(.white)
+        }
+    }
 
-    private var livePredictionsCard: some View {
+    // MARK: - Three-State Scan HUD Card
+
+    @ViewBuilder
+    private func threeStateScanCard(for scan: ScanResult) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let primary = classifier.topPredictions.first {
-                Button {
-                    selectedPredictionForSheet = primary
-                } label: {
-                    HStack(spacing: 14) {
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [primary.species.primaryColor, primary.species.secondaryColor],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
+            switch scan.outcome {
+            case .speciesMatch(let top, let alternatives):
+                speciesMatchContent(top: top, alternatives: alternatives, scan: scan)
+            case .higherRankFallback(let rankTaxon, let aggregatedConfidence, let members):
+                higherRankFallbackContent(
+                    rankTaxon: rankTaxon,
+                    aggregatedConfidence: aggregatedConfidence,
+                    members: members,
+                    scan: scan
+                )
+            case .unrecognized(let reason):
+                unrecognizedContent(reason: reason, scan: scan)
+            }
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(borderColor(for: scan.outcome), lineWidth: 1.2)
+        )
+    }
+
+    private func borderColor(for outcome: ScanOutcome) -> Color {
+        switch outcome {
+        case .speciesMatch:
+            return Color.cyan.opacity(0.45)
+        case .higherRankFallback:
+            return Color.yellow.opacity(0.55)
+        case .unrecognized:
+            return Color.orange.opacity(0.65)
+        }
+    }
+
+    private func speciesMatchContent(
+        top: TaxonCandidate,
+        alternatives: [TaxonCandidate],
+        scan: ScanResult
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                activeSheetSelection = ScanSheetSelection(
+                    taxon: top.taxon,
+                    prediction: top.asSpeciesPrediction,
+                    scanResult: scan
+                )
+            } label: {
+                HStack(spacing: 14) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [top.taxon.primaryColor, top.taxon.secondaryColor],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
                                 )
-                                .frame(width: 52, height: 52)
-                            Image(systemName: primary.species.heroSymbol)
-                                .font(.title3.weight(.bold))
-                                .foregroundColor(.white)
-                        }
+                            )
+                            .frame(width: 52, height: 52)
+                        Image(systemName: top.taxon.heroSymbol)
+                            .font(.title3.weight(.bold))
+                            .foregroundColor(.white)
+                    }
 
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text("TOP MATCH")
-                                    .font(.caption2.weight(.heavy))
-                                    .foregroundColor(.cyan)
-                                Text("• \(primary.species.category.uppercased())")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundColor(.white.opacity(0.7))
-                                if primary.species.hazardLevel != .harmless {
-                                    Label(primary.species.hazardLevel.rawValue, systemImage: primary.species.hazardLevel.iconName)
-                                        .font(.caption2.weight(.bold))
-                                        .foregroundColor(primary.species.hazardLevel.color)
-                                }
-                            }
-
-                            Text(primary.species.commonName)
-                                .font(.headline.weight(.bold))
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-
-                            Text("\(primary.species.scientificName) • \(primary.species.chineseName)")
-                                .font(.caption)
-                                .italic()
-                                .foregroundColor(.white.opacity(0.8))
-                                .lineLimit(1)
-                        }
-
-                        Spacer()
-
-                        VStack(alignment: .trailing, spacing: 4) {
-                            Text(primary.confidencePercentage)
-                                .font(.subheadline.weight(.heavy).monospacedDigit())
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text("SPECIES MATCH (≥60%)")
+                                .font(.caption2.weight(.heavy))
                                 .foregroundColor(.cyan)
-                            Image(systemName: "chevron.up.circle.fill")
-                                .font(.title3)
-                                .foregroundColor(.white.opacity(0.85))
+                            Text("• \(top.taxon.category.uppercased())")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundColor(.white.opacity(0.7))
+                            if top.taxon.hazardLevel != .harmless {
+                                Label(top.taxon.hazardLevel.rawValue, systemImage: top.taxon.hazardLevel.iconName)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(top.taxon.hazardLevel.color)
+                            }
+                        }
+
+                        Text(top.taxon.commonName)
+                            .font(.headline.weight(.bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+
+                        Text("\(top.taxon.scientificName) • \(top.taxon.chineseName)")
+                            .font(.caption)
+                            .italic()
+                            .foregroundColor(.white.opacity(0.8))
+                            .lineLimit(1)
+                    }
+
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(top.confidencePercentage)
+                            .font(.subheadline.weight(.heavy).monospacedDigit())
+                            .foregroundColor(.cyan)
+                        Image(systemName: "chevron.up.circle.fill")
+                            .font(.title3)
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+
+            if !alternatives.isEmpty {
+                Divider().background(Color.white.opacity(0.2))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(alternatives.prefix(3)) { alt in
+                            Button {
+                                activeSheetSelection = ScanSheetSelection(
+                                    taxon: alt.taxon,
+                                    prediction: alt.asSpeciesPrediction,
+                                    scanResult: scan
+                                )
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text(alt.taxon.commonName)
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundColor(.white)
+                                    Text(alt.confidencePercentage)
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundColor(.cyan)
+                                }
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(Color.white.opacity(0.12), in: Capsule())
+                            }
                         }
                     }
                 }
-                .buttonStyle(.plain)
+            }
+        }
+    }
 
-                // Secondary runners-up chips
-                if classifier.topPredictions.count > 1 {
-                    Divider().background(Color.white.opacity(0.2))
+    private func higherRankFallbackContent(
+        rankTaxon: Taxon,
+        aggregatedConfidence: Double,
+        members: [TaxonCandidate],
+        scan: ScanResult
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                activeSheetSelection = ScanSheetSelection(
+                    taxon: rankTaxon,
+                    prediction: SpeciesPrediction(species: rankTaxon, confidence: aggregatedConfidence, rank: 1),
+                    scanResult: scan
+                )
+            } label: {
+                HStack(spacing: 14) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.yellow.opacity(0.85), Color.teal],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .frame(width: 52, height: 52)
+                        Image(systemName: "point.3.connected.trianglepath.dotted")
+                            .font(.title3.weight(.bold))
+                            .foregroundColor(.white)
+                    }
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text("HIGHER-RANK FALLBACK • \(rankTaxon.rank.displayName.uppercased())")
+                                .font(.caption2.weight(.heavy))
+                                .foregroundColor(.yellow)
+                        }
+
+                        Text(rankTaxon.commonName)
+                            .font(.headline.weight(.bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+
+                        Text("\(rankTaxon.scientificName) • \(rankTaxon.chineseName)")
+                            .font(.caption)
+                            .italic()
+                            .foregroundColor(.white.opacity(0.85))
+                            .lineLimit(1)
+
+                        Text("Species <60%; aggregated across \(members.count) matching \(rankTaxon.rank.displayName.lowercased()) candidates")
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.72))
+                            .lineLimit(1)
+                    }
+
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(String(format: "%.1f%%", aggregatedConfidence * 100.0))
+                            .font(.subheadline.weight(.heavy).monospacedDigit())
+                            .foregroundColor(.yellow)
+                        Image(systemName: "chevron.up.circle.fill")
+                            .font(.title3)
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+
+            if !members.isEmpty {
+                Divider().background(Color.white.opacity(0.2))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Contributing Species Candidates:")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundColor(.white.opacity(0.75))
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(classifier.topPredictions.dropFirst().prefix(3)) { alt in
+                            ForEach(members) { member in
                                 Button {
-                                    selectedPredictionForSheet = alt
+                                    activeSheetSelection = ScanSheetSelection(
+                                        taxon: member.taxon,
+                                        prediction: member.asSpeciesPrediction,
+                                        scanResult: scan
+                                    )
                                 } label: {
                                     HStack(spacing: 5) {
-                                        Text(alt.species.commonName)
+                                        Text(member.taxon.commonName)
                                             .font(.caption2.weight(.medium))
                                             .foregroundColor(.white)
-                                        Text(alt.confidencePercentage)
+                                        Text(member.confidencePercentage)
                                             .font(.caption2.monospacedDigit())
-                                            .foregroundColor(.cyan)
+                                            .foregroundColor(.yellow)
                                     }
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 4)
-                                    .background(Color.white.opacity(0.12), in: Capsule())
+                                    .background(Color.white.opacity(0.14), in: Capsule())
                                 }
                             }
                         }
@@ -318,18 +534,52 @@ struct CameraIdentifyView: View {
                 }
             }
         }
-        .padding(14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.white.opacity(0.2), lineWidth: 1)
-        )
+    }
+
+    private func unrecognizedContent(reason: UnrecognizedReason, scan: ScanResult) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Color.orange.opacity(0.28))
+                    .frame(width: 48, height: 48)
+                Image(systemName: "eye.slash.fill")
+                    .font(.title3.weight(.bold))
+                    .foregroundColor(.orange)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text("UNRECOGNIZED • LOGGING BLOCKED")
+                        .font(.caption2.weight(.heavy))
+                        .foregroundColor(.orange)
+                    if let negId = scan.leadingNegativeAnchorId,
+                       let anchor = NegativeBackgroundAnchor(rawValue: negId) {
+                        Text("• \(anchor.shortLabel.uppercased())")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                }
+
+                Text("No Marine Organism Recognized · 未识别到海洋生物")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(.white)
+
+                Text(reason.userMessage)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.82))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
     }
 
     // MARK: - Bottom Control Bar
 
     private var bottomCameraControlBar: some View {
-        HStack(spacing: 36) {
+        let isRecognized = classifier.latestScan?.isRecognizedMarineOrganism ?? false
+
+        return HStack(spacing: 36) {
             // Photo Library Picker
             PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                 VStack(spacing: 4) {
@@ -343,32 +593,33 @@ struct CameraIdentifyView: View {
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
 
-            // Shutter / Identify Capture Button
+            // Shutter / Identify Capture Button (disabled for one-tap logging when .unrecognized)
             Button {
                 cameraController.captureCurrentFrame { _ in
-                    if let top = classifier.topPredictions.first {
-                        selectedPredictionForSheet = top
+                    if let latestScan = classifier.latestScan {
+                        openDetailSheetIfRecognized(for: latestScan)
                     }
                 }
             } label: {
                 ZStack {
                     Circle()
-                        .strokeBorder(Color.white, lineWidth: 4)
+                        .strokeBorder(isRecognized ? Color.white : Color.orange.opacity(0.6), lineWidth: 4)
                         .frame(width: 76, height: 76)
                     Circle()
                         .fill(
                             LinearGradient(
-                                colors: [Color.cyan, Color.blue],
+                                colors: isRecognized ? [Color.cyan, Color.blue] : [Color.gray.opacity(0.6), Color.black.opacity(0.6)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
                         .frame(width: 62, height: 62)
-                    Image(systemName: "viewfinder")
+                    Image(systemName: isRecognized ? "viewfinder" : "xmark.viewfinder")
                         .font(.title2.weight(.bold))
                         .foregroundColor(.white)
                 }
             }
+            .disabled(!isRecognized && classifier.latestScan != nil)
 
             // Next Specimen (Simulator) or Pause/Resume Live
             Button {

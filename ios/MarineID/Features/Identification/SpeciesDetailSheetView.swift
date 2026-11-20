@@ -5,6 +5,7 @@ struct SpeciesDetailSheetView: View {
     let species: Taxon
     let prediction: SpeciesPrediction?
     let capturedImage: UIImage?
+    var scanResult: ScanResult? = nil
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var persistence = PersistenceController.shared
@@ -12,6 +13,7 @@ struct SpeciesDetailSheetView: View {
     @ObservedObject private var catalog = SpeciesCatalogService.shared
 
     @State private var activeTaxon: Taxon?
+    @State private var activeCandidateConfidence: Double?
     @State private var isShowingLogModal = false
     @State private var didSaveSighting = false
     @State private var diveSiteName = ""
@@ -20,6 +22,16 @@ struct SpeciesDetailSheetView: View {
 
     private var displayedTaxon: Taxon {
         activeTaxon ?? species
+    }
+
+    private var displayedConfidence: Double? {
+        if let candidateConf = activeCandidateConfidence {
+            return candidateConf
+        }
+        if displayedTaxon.id == species.id {
+            return prediction?.confidence
+        }
+        return nil
     }
 
     private var directChildTaxa: [Taxon] {
@@ -35,6 +47,15 @@ struct SpeciesDetailSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     heroHeaderCard
+
+                    if let scan = scanResult,
+                       case .higherRankFallback(let rankTaxon, let aggregatedConfidence, let members) = scan.outcome {
+                        higherRankFallbackCard(
+                            rankTaxon: rankTaxon,
+                            aggregatedConfidence: aggregatedConfidence,
+                            memberCandidates: members
+                        )
+                    }
 
                     if let warning = displayedTaxon.hazardWarning, displayedTaxon.hazardLevel != .harmless {
                         hazardAlertBanner(warning: warning)
@@ -72,6 +93,7 @@ struct SpeciesDetailSheetView: View {
                     if activeTaxon != nil && activeTaxon?.id != species.id {
                         Button {
                             activeTaxon = nil
+                            activeCandidateConfidence = nil
                         } label: {
                             Label("Back", systemImage: "chevron.left")
                         }
@@ -89,7 +111,7 @@ struct SpeciesDetailSheetView: View {
                         )
                         .font(.subheadline.weight(.semibold))
                     }
-                    .disabled(didSaveSighting)
+                    .disabled(didSaveSighting || isUnrecognizedWithoutOverride)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -148,12 +170,13 @@ struct SpeciesDetailSheetView: View {
                         .font(.subheadline.italic())
                         .foregroundColor(.white.opacity(0.85))
 
-                    if let prediction = prediction, displayedTaxon.id == species.id {
+                    if let conf = displayedConfidence {
+                        let currentPred = SpeciesPrediction(species: displayedTaxon, confidence: conf, rank: 1)
                         HStack(spacing: 8) {
-                            ProgressView(value: prediction.confidence)
+                            ProgressView(value: currentPred.confidence)
                                 .tint(.cyan)
                                 .frame(width: 100)
-                            Text("\(prediction.confidencePercentage) • \(prediction.confidenceLevelDescription)")
+                            Text("\(currentPred.confidencePercentage) • \(currentPred.confidenceLevelDescription)")
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(.cyan)
                         }
@@ -170,6 +193,67 @@ struct SpeciesDetailSheetView: View {
             .padding(20)
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    // MARK: - Higher-Rank Fallback Banner & Contributing Candidates
+
+    private func higherRankFallbackCard(
+        rankTaxon: Taxon,
+        aggregatedConfidence: Double,
+        memberCandidates: [TaxonCandidate]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .foregroundColor(.teal)
+                    .font(.headline)
+                Text("HIGHER-RANK FALLBACK (\(rankTaxon.rank.displayName.uppercased()))")
+                    .font(.caption.weight(.heavy))
+                    .foregroundColor(.teal)
+                Spacer()
+                Text(String(format: "%.1f%% Aggregated", aggregatedConfidence * 100.0))
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundColor(.teal)
+            }
+
+            Text("No single species reached the 60% threshold, but \(memberCandidates.count) candidate species in \(rankTaxon.scientificName) sum to ≥50%. You can log honestly at this \(rankTaxon.rank.displayName) rank or select a specific candidate below:")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+
+            ForEach(memberCandidates) { candidate in
+                Button {
+                    activeTaxon = candidate.taxon
+                    activeCandidateConfidence = candidate.confidence
+                } label: {
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(candidate.taxon.primaryColor)
+                            .frame(width: 10, height: 10)
+                        Text(candidate.taxon.commonName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(.primary)
+                        Text("(\(candidate.taxon.scientificName))")
+                            .font(.caption.italic())
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text(candidate.confidencePercentage)
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundColor(.teal)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .background(Color.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.teal.opacity(0.45), lineWidth: 1)
+        )
     }
 
     // MARK: - Hazard Alert
@@ -453,23 +537,39 @@ struct SpeciesDetailSheetView: View {
 
     // MARK: - Bottom Action Bar
 
+    private var isUnrecognizedWithoutOverride: Bool {
+        guard let scan = scanResult, case .unrecognized = scan.outcome else {
+            return false
+        }
+        return activeTaxon == nil
+    }
+
     private var logSightingBottomBar: some View {
         Button {
             isShowingLogModal = true
         } label: {
             HStack {
-                Image(systemName: didSaveSighting ? "checkmark.seal.fill" : "book.closed.fill")
-                Text(didSaveSighting ? "Saved to Sightings Logbook" : "Save Sighting to Field Logbook")
-                    .fontWeight(.bold)
+                Image(systemName: didSaveSighting ? "checkmark.seal.fill" : (isUnrecognizedWithoutOverride ? "xmark.octagon.fill" : "book.closed.fill"))
+                Text(
+                    didSaveSighting
+                        ? "Saved to Sightings Logbook"
+                        : (isUnrecognizedWithoutOverride
+                            ? "Unrecognized Scan — Select a Species First"
+                            : "Save \(displayedTaxon.rank.displayName) Sighting to Logbook")
+                )
+                .fontWeight(.bold)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(didSaveSighting ? Color.green : Color.blue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(
+                didSaveSighting ? Color.green : (isUnrecognizedWithoutOverride ? Color.gray : Color.blue),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
             .foregroundColor(.white)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .disabled(didSaveSighting)
+        .disabled(didSaveSighting || isUnrecognizedWithoutOverride)
         .background(.ultraThinMaterial)
     }
 
@@ -529,7 +629,7 @@ struct SpeciesDetailSheetView: View {
                         let coord = locationService.currentLocation?.coordinate
                         persistence.addSighting(
                             species: displayedTaxon,
-                            confidence: prediction?.confidence ?? 1.0,
+                            confidence: displayedConfidence ?? prediction?.confidence ?? 1.0,
                             image: imageToSave,
                             latitude: coord?.latitude,
                             longitude: coord?.longitude,

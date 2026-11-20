@@ -2,6 +2,34 @@ import AVFoundation
 import Foundation
 import UIKit
 
+enum SimulatorScanScenario: Identifiable, Hashable {
+    case species(Taxon)
+    case murkyGenusFallback
+    case negativeAnchor(NegativeBackgroundAnchor)
+
+    var id: String {
+        switch self {
+        case .species(let sp):
+            return "sp_\(sp.id)"
+        case .murkyGenusFallback:
+            return "scenario_murky_genus"
+        case .negativeAnchor(let anchor):
+            return "scenario_\(anchor.rawValue)"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .species(let sp):
+            return sp.commonName
+        case .murkyGenusFallback:
+            return "Murky Water (Genus Fallback)"
+        case .negativeAnchor(let anchor):
+            return "Bg: \(anchor.shortLabel)"
+        }
+    }
+}
+
 final class CameraSessionController: NSObject, ObservableObject {
     @Published var isAuthorized: Bool = false
     @Published var isUsingSimulatorMode: Bool = false
@@ -9,6 +37,7 @@ final class CameraSessionController: NSObject, ObservableObject {
     @Published var isLiveClassificationPaused: Bool = false
     @Published var capturedImage: UIImage?
     @Published var activeSimulatorSpecies: MarineSpecies?
+    @Published var activeSimulatorScenario: SimulatorScanScenario?
 
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "com.marineid.camera.session")
@@ -19,7 +48,10 @@ final class CameraSessionController: NSObject, ObservableObject {
     override init() {
         super.init()
         let allSpecies = SpeciesCatalogService.shared.allSpecies
-        activeSimulatorSpecies = allSpecies.first
+        if let first = allSpecies.first {
+            activeSimulatorSpecies = first
+            activeSimulatorScenario = .species(first)
+        }
     }
 
     func checkPermissionsAndSetup() {
@@ -92,6 +124,15 @@ final class CameraSessionController: NSObject, ObservableObject {
 
     func selectSimulatorSpecimen(_ species: MarineSpecies) {
         activeSimulatorSpecies = species
+        activeSimulatorScenario = .species(species)
+        runSimulatorSampleInference()
+    }
+
+    func selectSimulatorScenario(_ scenario: SimulatorScanScenario) {
+        activeSimulatorScenario = scenario
+        if case .species(let sp) = scenario {
+            activeSimulatorSpecies = sp
+        }
         runSimulatorSampleInference()
     }
 
@@ -101,31 +142,63 @@ final class CameraSessionController: NSObject, ObservableObject {
         if let current = activeSimulatorSpecies,
            let idx = list.firstIndex(of: current) {
             let nextIdx = (idx + 1) % list.count
-            activeSimulatorSpecies = list[nextIdx]
-        } else {
-            activeSimulatorSpecies = list.first
+            let nextSpecies = list[nextIdx]
+            activeSimulatorSpecies = nextSpecies
+            activeSimulatorScenario = .species(nextSpecies)
+        } else if let first = list.first {
+            activeSimulatorSpecies = first
+            activeSimulatorScenario = .species(first)
         }
         runSimulatorSampleInference()
     }
 
-    func runSimulatorSampleInference() {
-        guard let species = activeSimulatorSpecies else { return }
-        let sampleImg = SpeciesCatalogService.shared.renderSpecimenSampleImage(for: species)
-        capturedImage = sampleImg
-        VisionClassifierService.shared.classifyImage(sampleImg)
+    func runSimulatorSampleInference(completion: ((UIImage?) -> Void)? = nil) {
+        switch activeSimulatorScenario {
+        case .murkyGenusFallback:
+            if let ocellaris = SpeciesCatalogService.shared.taxon(forId: "amphiprion_ocellaris") {
+                capturedImage = SpeciesCatalogService.shared.renderSpecimenSampleImage(for: ocellaris)
+            }
+            let image = capturedImage
+            VisionClassifierService.shared.evaluateSimulatedProbabilities([
+                "amphiprion_ocellaris": 0.34,
+                "amphiprion_percula": 0.14,
+                "amphiprion_clarkii": 0.08,
+                "chelonia_mydas": 0.22
+            ]) { _ in
+                completion?(image)
+            }
+        case .negativeAnchor(let anchor):
+            let negImg = SpeciesCatalogService.shared.renderNegativeAnchorSampleImage(for: anchor)
+            capturedImage = negImg
+            VisionClassifierService.shared.evaluateSimulatedProbabilities([
+                anchor.rawValue: 0.62,
+                "amphiprion_ocellaris": 0.18,
+                "chelonia_mydas": 0.12
+            ]) { _ in
+                completion?(negImg)
+            }
+        case .species(let species):
+            let sampleImg = SpeciesCatalogService.shared.renderSpecimenSampleImage(for: species)
+            capturedImage = sampleImg
+            VisionClassifierService.shared.scanImage(sampleImg) { _ in
+                completion?(sampleImg)
+            }
+        case .none:
+            guard let species = activeSimulatorSpecies else {
+                completion?(nil)
+                return
+            }
+            let sampleImg = SpeciesCatalogService.shared.renderSpecimenSampleImage(for: species)
+            capturedImage = sampleImg
+            VisionClassifierService.shared.scanImage(sampleImg) { _ in
+                completion?(sampleImg)
+            }
+        }
     }
 
     func captureCurrentFrame(completion: @escaping (UIImage?) -> Void) {
         if isUsingSimulatorMode {
-            if let species = activeSimulatorSpecies {
-                let image = SpeciesCatalogService.shared.renderSpecimenSampleImage(for: species)
-                capturedImage = image
-                VisionClassifierService.shared.classifyImage(image) { _ in
-                    completion(image)
-                }
-            } else {
-                completion(nil)
-            }
+            runSimulatorSampleInference(completion: completion)
             return
         }
 
@@ -175,7 +248,7 @@ extension CameraSessionController: AVCapturePhotoCaptureDelegate {
 
         DispatchQueue.main.async {
             self.capturedImage = image
-            VisionClassifierService.shared.classifyImage(image) { _ in
+            VisionClassifierService.shared.scanImage(image) { _ in
                 self.photoCaptureCompletion?(image)
             }
         }

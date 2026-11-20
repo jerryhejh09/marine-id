@@ -1,0 +1,19 @@
+# macOS & Xcode
+.DS_Store
+build/
+DerivedData/
+*.xcuserdata
+*.xcworkspace/xcuserdata/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Large unbundled ML checkpoints (>50 MB)
+*.pth
+*.pt
+*.safetensors
+*.ckpt
+models/weights/*.mlpackage/

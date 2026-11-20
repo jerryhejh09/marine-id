@@ -247,5 +247,42 @@ final class SpeciesCatalogService: ObservableObject {
             }
         }
     }
+
+    func renderNegativeAnchorSampleImage(for anchor: NegativeBackgroundAnchor, size: CGSize = CGSize(width: 448, height: 448)) -> UIImage {
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { context in
+            let cgContext = context.cgContext
+            let bgColor: UIColor
+            let symbolName: String
+            switch anchor {
+            case .diver:
+                bgColor = UIColor(red: 0.08, green: 0.08, blue: 0.10, alpha: 1.0)
+                symbolName = "figure.pool.swim"
+            case .gear:
+                bgColor = UIColor(red: 0.48, green: 0.14, blue: 0.46, alpha: 1.0)
+                symbolName = "wrench.and.screwdriver.fill"
+            case .emptyWater:
+                bgColor = UIColor(red: 0.02, green: 0.36, blue: 0.18, alpha: 1.0)
+                symbolName = "water.waves"
+            case .landObject:
+                bgColor = UIColor(red: 0.38, green: 0.46, blue: 0.12, alpha: 1.0)
+                symbolName = "tree.fill"
+            }
+
+            cgContext.setFillColor(bgColor.cgColor)
+            cgContext.fill(CGRect(origin: .zero, size: size))
+
+            if let symbolImage = UIImage(systemName: symbolName)?
+                .withTintColor(.white.withAlphaComponent(0.65), renderingMode: .alwaysOriginal) {
+                let iconRect = CGRect(
+                    x: size.width * 0.30,
+                    y: size.height * 0.30,
+                    width: size.width * 0.40,
+                    height: size.height * 0.40
+                )
+                symbolImage.draw(in: iconRect)
+            }
+        }
+    }
     #endif
 }

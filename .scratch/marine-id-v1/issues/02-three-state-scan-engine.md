@@ -4,11 +4,11 @@
 
 **Blocked by:** 01: XCTest Target & Unified Two-Tier Taxon Field Guide
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] CoreML model generator and classification head include **Negative Background Anchors** (`__neg_diver`, `__neg_gear`, `__neg_empty_water`, `__neg_land_object`) alongside marine species labels
-- [ ] `ScanEngine` returns `.unrecognized` when a negative anchor leads or total negative anchor probability exceeds threshold
-- [ ] `ScanEngine` returns `.speciesMatch` when normalized top-1 marine species confidence is $\ge 60\%$
-- [ ] `ScanEngine` returns `.higherRankFallback` bound to the shared Genus or Family `Taxon` when top-1 species is $< 60\%$ and aggregated Genus or Family probability is $\ge 50\%$
-- [ ] Camera and photo scan UI displays distinct states for `SpeciesMatch`, `HigherRankFallback`, and `Unrecognized` (blocking one-tap verified species logging on `.unrecognized`)
-- [ ] Unit tests verify all three **Scan** state transitions across boundary probability distributions
+- [x] CoreML model generator and classification head include **Negative Background Anchors** (`__neg_diver`, `__neg_gear`, `__neg_empty_water`, `__neg_land_object`) alongside marine species labels
+- [x] `ScanEngine` returns `.unrecognized` when a negative anchor leads or total negative anchor probability exceeds threshold
+- [x] `ScanEngine` returns `.speciesMatch` when normalized top-1 marine species confidence is $\ge 60\%$
+- [x] `ScanEngine` returns `.higherRankFallback` bound to the shared Genus or Family `Taxon` when top-1 species is $< 60\%$ and aggregated Genus or Family probability is $\ge 50\%$
+- [x] Camera and photo scan UI displays distinct states for `SpeciesMatch`, `HigherRankFallback`, and `Unrecognized` (blocking one-tap verified species logging on `.unrecognized`)
+- [x] Unit tests verify all three **Scan** state transitions across boundary probability distributions
