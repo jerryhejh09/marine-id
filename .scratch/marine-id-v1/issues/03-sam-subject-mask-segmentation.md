@@ -4,9 +4,9 @@
 
 **Blocked by:** 02: Three-State Scan Engine with Negative Background Anchors & Hierarchical Fallback
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Still-photo segmentation module accepts `.autoSaliency`, `.point(NormalizedPoint)`, and `.box(NormalizedRect)` prompts and returns a `SubjectMask` with normalized contour points, tight bounding box, and 15%-padded unmasked `croppedImage`
-- [ ] Image encoder features are cached per still photo so subsequent point/box tap prompts execute without re-encoding the full image
-- [ ] Still-photo inspection UI renders the glowing contour overlay of the active **Subject Mask** and lets the user tap any location or drag a box to re-segment and re-trigger a **Scan**
-- [ ] Unit tests verify 15%-padded bounding box clamping at image edges and prompt-driven re-segmentation behavior
+- [x] Still-photo segmentation module accepts `.autoSaliency`, `.point(NormalizedPoint)`, and `.box(NormalizedRect)` prompts and returns a `SubjectMask` with normalized contour points, tight bounding box, and 15%-padded unmasked `croppedImage`
+- [x] Image encoder features are cached per still photo so subsequent point/box tap prompts execute without re-encoding the full image
+- [x] Still-photo inspection UI renders the glowing contour overlay of the active **Subject Mask** and lets the user tap any location or drag a box to re-segment and re-trigger a **Scan**
+- [x] Unit tests verify 15%-padded bounding box clamping at image edges and prompt-driven re-segmentation behavior

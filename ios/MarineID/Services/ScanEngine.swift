@@ -194,10 +194,12 @@ struct ScanEngine {
     let minimumTopMarineProbabilityThreshold: Double
     let topAggregationCount: Int
     private let vnModel: VNCoreMLModel?
+    private let usesStarterColorPrototypeROI: Bool
 
     init(
         catalog: SpeciesCatalogService = .shared,
         vnModel: VNCoreMLModel? = nil,
+        usesStarterColorPrototypeROI: Bool = true,
         speciesMatchThreshold: Double = ScanEngine.defaultSpeciesMatchThreshold,
         higherRankFallbackThreshold: Double = ScanEngine.defaultHigherRankFallbackThreshold,
         negativeAnchorMassThreshold: Double = ScanEngine.defaultNegativeAnchorMassThreshold,
@@ -206,6 +208,7 @@ struct ScanEngine {
     ) {
         self.catalog = catalog
         self.vnModel = vnModel
+        self.usesStarterColorPrototypeROI = usesStarterColorPrototypeROI
         self.speciesMatchThreshold = speciesMatchThreshold
         self.higherRankFallbackThreshold = higherRankFallbackThreshold
         self.negativeAnchorMassThreshold = negativeAnchorMassThreshold
@@ -225,10 +228,13 @@ struct ScanEngine {
         let config = MLModelConfiguration()
         config.computeUnits = .cpuOnly
         let mlModel = try MLModel(contentsOf: compiledModelURL, configuration: config)
+        let userMeta = mlModel.modelDescription.metadata[.creatorDefinedKey] as? [String: String]
+        let isStarter = (userMeta?["backbone_arch"] == nil)
         let visionModel = try VNCoreMLModel(for: mlModel)
         self.init(
             catalog: catalog,
             vnModel: visionModel,
+            usesStarterColorPrototypeROI: isStarter,
             speciesMatchThreshold: speciesMatchThreshold,
             higherRankFallbackThreshold: higherRankFallbackThreshold,
             negativeAnchorMassThreshold: negativeAnchorMassThreshold,
@@ -264,6 +270,9 @@ struct ScanEngine {
                 }
             }
             request.imageCropAndScaleOption = .centerCrop
+            if usesStarterColorPrototypeROI {
+                request.regionOfInterest = CGRect(x: 0.15, y: 0.15, width: 0.70, height: 0.70)
+            }
             let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
             try? handler.perform([request])
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
@@ -299,11 +308,15 @@ struct ScanEngine {
         var rSum = 0.0
         var gSum = 0.0
         var bSum = 0.0
-        let totalPixels = Double(sampleSize * sampleSize)
-        for idx in stride(from: 0, to: pixels.count, by: 4) {
-            rSum += Double(pixels[idx]) / 255.0
-            gSum += Double(pixels[idx + 1]) / 255.0
-            bSum += Double(pixels[idx + 2]) / 255.0
+        var totalPixels = 0.0
+        for y in 3..<13 {
+            for x in 3..<13 {
+                let idx = (y * sampleSize + x) * 4
+                rSum += Double(pixels[idx]) / 255.0
+                gSum += Double(pixels[idx + 1]) / 255.0
+                bSum += Double(pixels[idx + 2]) / 255.0
+                totalPixels += 1.0
+            }
         }
         let meanR = rSum / totalPixels
         let meanG = gSum / totalPixels

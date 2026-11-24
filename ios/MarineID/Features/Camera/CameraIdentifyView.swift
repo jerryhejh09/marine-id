@@ -101,7 +101,8 @@ struct CameraIdentifyView: View {
                     species: selection.taxon,
                     prediction: selection.prediction,
                     capturedImage: cameraController.capturedImage,
-                    scanResult: selection.scanResult
+                    scanResult: selection.scanResult,
+                    initialSubjectMask: classifier.activeSubjectMask
                 )
             }
         }
@@ -131,7 +132,7 @@ struct CameraIdentifyView: View {
 
     @ViewBuilder
     private var viewfinderLayer: some View {
-        if cameraController.isUsingSimulatorMode {
+        if cameraController.isUsingSimulatorMode || cameraController.capturedImage != nil {
             ZStack {
                 LinearGradient(
                     colors: [
@@ -144,38 +145,39 @@ struct CameraIdentifyView: View {
                 )
 
                 if let currentImg = cameraController.capturedImage {
-                    VStack(spacing: 14) {
-                        Image(uiImage: currentImg)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 240, height: 240)
-                            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                    .stroke(Color.cyan.opacity(0.6), lineWidth: 2)
-                            )
-                            .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
+                    VStack(spacing: 12) {
+                        SubjectMaskPhotoView(
+                            image: currentImg,
+                            subjectMask: classifier.activeSubjectMask
+                        ) { prompt in
+                            cameraController.reSegmentCapturedPhoto(prompt: prompt)
+                        }
+                        .frame(maxWidth: 280)
+                        .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
 
-                        if let scenario = cameraController.activeSimulatorScenario {
+                        if cameraController.isUsingSimulatorMode,
+                           let scenario = cameraController.activeSimulatorScenario {
                             Text("Simulated Underwater Feed: \(scenario.title)")
                                 .font(.caption.weight(.medium))
                                 .foregroundColor(.cyan.opacity(0.9))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 5)
                                 .background(.ultraThinMaterial, in: Capsule())
+                        } else if !cameraController.isUsingSimulatorMode {
+                            Button {
+                                cameraController.capturedImage = nil
+                            } label: {
+                                Label("Return to Live Camera", systemImage: "camera.viewfinder")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(.ultraThinMaterial, in: Capsule())
+                            }
                         }
                     }
-                    .offset(y: -30)
+                    .offset(y: -24)
                 }
-
-                // Viewfinder Reticle Corners
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .strokeBorder(
-                        style: StrokeStyle(lineWidth: 2, dash: [18, 14])
-                    )
-                    .foregroundColor(.white.opacity(0.35))
-                    .frame(width: 270, height: 270)
-                    .offset(y: -42)
             }
         } else {
             CameraPreviewLayerView(session: cameraController.session)
@@ -222,6 +224,11 @@ struct CameraIdentifyView: View {
     private var simulatorSpecimenSelectorStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                scenarioPill(
+                    scenario: .multiSpeciesReef,
+                    tint: .cyan,
+                    icon: "hand.tap.fill"
+                )
                 // Preset buttons for HigherRankFallback & Unrecognized verification
                 scenarioPill(
                     scenario: .murkyGenusFallback,

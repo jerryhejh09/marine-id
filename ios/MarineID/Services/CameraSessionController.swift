@@ -4,6 +4,7 @@ import UIKit
 
 enum SimulatorScanScenario: Identifiable, Hashable {
     case species(Taxon)
+    case multiSpeciesReef
     case murkyGenusFallback
     case negativeAnchor(NegativeBackgroundAnchor)
 
@@ -11,6 +12,8 @@ enum SimulatorScanScenario: Identifiable, Hashable {
         switch self {
         case .species(let sp):
             return "sp_\(sp.id)"
+        case .multiSpeciesReef:
+            return "scenario_multi_species_reef"
         case .murkyGenusFallback:
             return "scenario_murky_genus"
         case .negativeAnchor(let anchor):
@@ -22,6 +25,8 @@ enum SimulatorScanScenario: Identifiable, Hashable {
         switch self {
         case .species(let sp):
             return sp.commonName
+        case .multiSpeciesReef:
+            return "Multi-Species Reef (SAM Tap)"
         case .murkyGenusFallback:
             return "Murky Water (Genus Fallback)"
         case .negativeAnchor(let anchor):
@@ -154,6 +159,12 @@ final class CameraSessionController: NSObject, ObservableObject {
 
     func runSimulatorSampleInference(completion: ((UIImage?) -> Void)? = nil) {
         switch activeSimulatorScenario {
+        case .multiSpeciesReef:
+            let reefImg = SpeciesCatalogService.shared.renderMultiSpeciesReefSampleImage()
+            capturedImage = reefImg
+            VisionClassifierService.shared.segmentAndScanImage(reefImg, prompt: .autoSaliency) { _, _ in
+                completion?(reefImg)
+            }
         case .murkyGenusFallback:
             if let ocellaris = SpeciesCatalogService.shared.taxon(forId: "amphiprion_ocellaris") {
                 capturedImage = SpeciesCatalogService.shared.renderSpecimenSampleImage(for: ocellaris)
@@ -194,6 +205,11 @@ final class CameraSessionController: NSObject, ObservableObject {
                 completion?(sampleImg)
             }
         }
+    }
+
+    func reSegmentCapturedPhoto(prompt: SegmentationPrompt, completion: ((SubjectMask?, ScanResult) -> Void)? = nil) {
+        guard let currentImage = capturedImage else { return }
+        VisionClassifierService.shared.segmentAndScanImage(currentImage, prompt: prompt, completion: completion)
     }
 
     func captureCurrentFrame(completion: @escaping (UIImage?) -> Void) {

@@ -7,6 +7,7 @@ final class VisionClassifierService: ObservableObject {
     static let shared = VisionClassifierService()
 
     @Published private(set) var latestScan: ScanResult?
+    @Published private(set) var activeSubjectMask: SubjectMask?
     @Published private(set) var topPredictions: [SpeciesPrediction] = []
     @Published private(set) var lastInferenceTimeMs: Double = 0.0
     @Published private(set) var isModelLoaded: Bool = false
@@ -14,12 +15,17 @@ final class VisionClassifierService: ObservableObject {
 
     private var vnModel: VNCoreMLModel?
     private let catalog: SpeciesCatalogService
+    private let segmentationService: SubjectSegmentationService
     private let visionQueue = DispatchQueue(label: "com.marineid.vision.inference", qos: .userInitiated)
     private var lastFrameTimestamp: CFAbsoluteTime = 0
     private let minFrameInterval: CFAbsoluteTime = 0.25 // ~4 FPS throttle for live camera
 
-    init(catalog: SpeciesCatalogService = .shared) {
+    init(
+        catalog: SpeciesCatalogService = .shared,
+        segmentationService: SubjectSegmentationService = .shared
+    ) {
         self.catalog = catalog
+        self.segmentationService = segmentationService
         loadCoreMLModel()
     }
 
@@ -75,37 +81,44 @@ final class VisionClassifierService: ObservableObject {
         }
     }
 
-    func scanImage(_ image: UIImage, completion: ((ScanResult) -> Void)? = nil) {
+    func segmentAndScanImage(
+        _ image: UIImage,
+        prompt: SegmentationPrompt = .autoSaliency,
+        completion: ((SubjectMask?, ScanResult) -> Void)? = nil
+    ) {
         visionQueue.async { [weak self] in
             guard let self = self else { return }
             let start = CFAbsoluteTimeGetCurrent()
+            let mask = try? self.segmentationService.segment(image: image, prompt: prompt)
+            let targetCGImage = mask?.croppedCGImage ?? image.cgImage
 
-            if let vnModel = self.vnModel, let cgImage = image.cgImage {
-                let request = VNCoreMLRequest(model: vnModel) { [weak self] request, _ in
-                    guard let self = self else { return }
-                    let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
-                    let scanResult = self.evaluateObservations(request.results, fallbackImage: cgImage, elapsedMs: elapsedMs)
-                    self.publishScanResult(scanResult, completion: completion)
-                }
-                request.imageCropAndScaleOption = .centerCrop
-                let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-                do {
-                    try handler.perform([request])
-                } catch {
-                    let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
-                    let rawProbs = ScanEngine.computeColorPrototypeProbabilities(for: cgImage, catalog: self.catalog)
-                    let scanResult = self.scanEngine.evaluate(rawProbabilities: rawProbs, inferenceTimeMs: elapsedMs)
-                    self.publishScanResult(scanResult, completion: completion)
-                }
-            } else if let cgImage = image.cgImage {
-                let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
-                let rawProbs = ScanEngine.computeColorPrototypeProbabilities(for: cgImage, catalog: self.catalog)
-                let scanResult = self.scanEngine.evaluate(rawProbabilities: rawProbs, inferenceTimeMs: elapsedMs)
-                self.publishScanResult(scanResult, completion: completion)
-            } else {
+            guard let cgImage = targetCGImage else {
                 let emptyScan = self.scanEngine.evaluate(rawProbabilities: [:], inferenceTimeMs: 0.0)
-                self.publishScanResult(emptyScan, completion: completion)
+                self.publishScanAndMask(emptyScan, mask: nil, completion: completion)
+                return
             }
+
+            let scanResult = self.scanEngine.scan(cgImage: cgImage)
+            let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
+            let timedScan = ScanResult(
+                id: scanResult.id,
+                outcome: scanResult.outcome,
+                rawTopCandidates: scanResult.rawTopCandidates,
+                negativeAnchorProbability: scanResult.negativeAnchorProbability,
+                leadingNegativeAnchorId: scanResult.leadingNegativeAnchorId,
+                inferenceTimeMs: elapsedMs
+            )
+            self.publishScanAndMask(timedScan, mask: mask, completion: completion)
+        }
+    }
+
+    func scanImage(
+        _ image: UIImage,
+        prompt: SegmentationPrompt = .autoSaliency,
+        completion: ((ScanResult) -> Void)? = nil
+    ) {
+        segmentAndScanImage(image, prompt: prompt) { _, scanResult in
+            completion?(scanResult)
         }
     }
 
@@ -152,6 +165,21 @@ final class VisionClassifierService: ObservableObject {
             self.topPredictions = predictions
             self.lastInferenceTimeMs = scanResult.inferenceTimeMs
             completion?(scanResult)
+        }
+    }
+
+    private func publishScanAndMask(
+        _ scanResult: ScanResult,
+        mask: SubjectMask?,
+        completion: ((SubjectMask?, ScanResult) -> Void)?
+    ) {
+        let predictions = scanResult.rawTopCandidates.map(\.asSpeciesPrediction)
+        DispatchQueue.main.async {
+            self.activeSubjectMask = mask
+            self.latestScan = scanResult
+            self.topPredictions = predictions
+            self.lastInferenceTimeMs = scanResult.inferenceTimeMs
+            completion?(mask, scanResult)
         }
     }
 }

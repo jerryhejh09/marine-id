@@ -6,19 +6,31 @@ struct SpeciesDetailSheetView: View {
     let prediction: SpeciesPrediction?
     let capturedImage: UIImage?
     var scanResult: ScanResult? = nil
+    var initialSubjectMask: SubjectMask? = nil
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var persistence = PersistenceController.shared
     @ObservedObject private var locationService = LocationService.shared
     @ObservedObject private var catalog = SpeciesCatalogService.shared
+    @ObservedObject private var classifier = VisionClassifierService.shared
 
     @State private var activeTaxon: Taxon?
     @State private var activeCandidateConfidence: Double?
+    @State private var currentScanResult: ScanResult?
+    @State private var currentSubjectMask: SubjectMask?
     @State private var isShowingLogModal = false
     @State private var didSaveSighting = false
     @State private var diveSiteName = ""
     @State private var depthMeters: Double = 10.0
     @State private var diverNotes = ""
+
+    private var effectiveScanResult: ScanResult? {
+        currentScanResult ?? scanResult
+    }
+
+    private var effectiveSubjectMask: SubjectMask? {
+        currentSubjectMask ?? initialSubjectMask
+    }
 
     private var displayedTaxon: Taxon {
         activeTaxon ?? species
@@ -48,7 +60,11 @@ struct SpeciesDetailSheetView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     heroHeaderCard
 
-                    if let scan = scanResult,
+                    if let photo = capturedImage {
+                        interactiveSubjectMaskSection(photo: photo)
+                    }
+
+                    if let scan = effectiveScanResult,
                        case .higherRankFallback(let rankTaxon, let aggregatedConfidence, let members) = scan.outcome {
                         higherRankFallbackCard(
                             rankTaxon: rankTaxon,
@@ -193,6 +209,34 @@ struct SpeciesDetailSheetView: View {
             .padding(20)
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    // MARK: - Interactive Subject Mask & Re-Scan Section
+
+    private func interactiveSubjectMaskSection(photo: UIImage) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Subject Mask Segmentation (Tap or Drag Box)", systemImage: "viewfinder.rectangular")
+                .font(.headline)
+
+            SubjectMaskPhotoView(
+                image: photo,
+                subjectMask: effectiveSubjectMask
+            ) { prompt in
+                classifier.segmentAndScanImage(photo, prompt: prompt) { newMask, newScan in
+                    currentSubjectMask = newMask
+                    currentScanResult = newScan
+                    if let newPrimary = newScan.primaryTaxon {
+                        activeTaxon = newPrimary
+                        activeCandidateConfidence = newScan.primaryConfidence
+                    } else {
+                        activeTaxon = nil
+                        activeCandidateConfidence = nil
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     // MARK: - Higher-Rank Fallback Banner & Contributing Candidates
@@ -538,7 +582,7 @@ struct SpeciesDetailSheetView: View {
     // MARK: - Bottom Action Bar
 
     private var isUnrecognizedWithoutOverride: Bool {
-        guard let scan = scanResult, case .unrecognized = scan.outcome else {
+        guard let scan = effectiveScanResult, case .unrecognized = scan.outcome else {
             return false
         }
         return activeTaxon == nil

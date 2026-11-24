@@ -284,5 +284,25 @@ final class SpeciesCatalogService: ObservableObject {
             }
         }
     }
+
+    func renderMultiSpeciesReefSampleImage(size: CGSize = CGSize(width: 448, height: 448)) -> UIImage {
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { context in
+            let cgContext = context.cgContext
+            // Deep reef water background
+            cgContext.setFillColor(UIColor(red: 0.02, green: 0.11, blue: 0.20, alpha: 1.0).cgColor)
+            cgContext.fill(CGRect(origin: .zero, size: size))
+
+            // Top-left organism: Ocellaris Clownfish signature (1.0, 0.6227, 0.4163)
+            let rectA = CGRect(x: size.width * 0.10, y: size.height * 0.10, width: size.width * 0.28, height: size.height * 0.28)
+            cgContext.setFillColor(UIColor(red: 1.0, green: 0.6227, blue: 0.4163, alpha: 1.0).cgColor)
+            cgContext.fill(rectA)
+
+            // Bottom-right organism: Green Sea Turtle signature (0.4514, 0.4931, 0.3278)
+            let rectB = CGRect(x: size.width * 0.62, y: size.height * 0.62, width: size.width * 0.28, height: size.height * 0.28)
+            cgContext.setFillColor(UIColor(red: 0.4514, green: 0.4931, blue: 0.3278, alpha: 1.0).cgColor)
+            cgContext.fill(rectB)
+        }
+    }
     #endif
 }
