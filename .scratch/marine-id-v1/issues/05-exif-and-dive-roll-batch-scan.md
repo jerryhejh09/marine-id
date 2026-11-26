@@ -4,10 +4,10 @@
 
 **Blocked by:** 03: Promptable Still-Photo Subject Mask Segmentation & 15%-Padded Cropping, 04: Hierarchical Sighting Logging, Candidate Override & Rank-Separated Logbook
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `EXIFExtractor` reads `DateTimeOriginal` and signed GPS coordinates (`Latitude`, `LatitudeRef`, `Longitude`, `LongitudeRef`) from raw image `Data` via `ImageIO`, falling back to current date/location only when EXIF tags are absent
-- [ ] Selecting a single photo in `PhotosPicker` opens the interactive **Subject Mask** + **Scan** sheet pre-populated with extracted EXIF date and GPS coordinates
-- [ ] Selecting multiple photos in `PhotosPicker` opens the **Dive Roll Scan** queue, displaying each photo's cropped thumbnail, EXIF timestamp, and top **Scan** outcome
-- [ ] Users can tap any item in the **Dive Roll Scan** queue to refine its **Subject Mask** or override its **Taxon**, enter one shared Dive Site name, and save all checked items to the **Logbook** in one action
-- [ ] Automated tests verify EXIF date/GPS extraction on fixture JPEG data and batch **Sighting** creation with shared dive site metadata
+- [x] `EXIFExtractor` reads `DateTimeOriginal` and signed GPS coordinates (`Latitude`, `LatitudeRef`, `Longitude`, `LongitudeRef`) from raw image `Data` via `ImageIO`, falling back to current date/location only when EXIF tags are absent
+- [x] Selecting a single photo in `PhotosPicker` opens the interactive **Subject Mask** + **Scan** sheet pre-populated with extracted EXIF date and GPS coordinates
+- [x] Selecting multiple photos in `PhotosPicker` opens the **Dive Roll Scan** queue, displaying each photo's cropped thumbnail, EXIF timestamp, and top **Scan** outcome
+- [x] Users can tap any item in the **Dive Roll Scan** queue to refine its **Subject Mask** or override its **Taxon**, enter one shared Dive Site name, and save all checked items to the **Logbook** in one action
+- [x] Automated tests verify EXIF date/GPS extraction on fixture JPEG data and batch **Sighting** creation with shared dive site metadata

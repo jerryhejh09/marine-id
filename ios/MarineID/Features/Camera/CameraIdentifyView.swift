@@ -38,7 +38,13 @@ struct ScanSheetSelection: Identifiable {
     let prediction: SpeciesPrediction?
     let scanResult: ScanResult?
     var identificationSource: IdentificationSource = .aiMatched
+    var exifMetadata: PhotoEXIFMetadata? = nil
     var openManualOverrideOnAppear: Bool = false
+}
+
+struct DiveRollBatchPresentation: Identifiable {
+    let id = UUID()
+    let items: [DiveRollItem]
 }
 
 // MARK: - Main Camera & On-Device Identification View
@@ -48,8 +54,10 @@ struct CameraIdentifyView: View {
     @ObservedObject private var classifier = VisionClassifierService.shared
     @ObservedObject private var catalog = SpeciesCatalogService.shared
 
-    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var selectedPhotoItems: [PhotosPickerItem] = []
+    @State private var capturedPhotoEXIF: PhotoEXIFMetadata?
     @State private var activeSheetSelection: ScanSheetSelection?
+    @State private var activeDiveRollBatch: DiveRollBatchPresentation?
 
     var body: some View {
         NavigationStack {
@@ -84,16 +92,43 @@ struct CameraIdentifyView: View {
                 cameraController.checkPermissionsAndSetup()
                 LocationService.shared.requestCurrentLocation()
             }
-            .onChange(of: selectedPhotoItem) { newItem in
-                guard let newItem = newItem else { return }
+            .onChange(of: selectedPhotoItems) { newItems in
+                guard !newItems.isEmpty else { return }
                 Task {
-                    if let data = try? await newItem.loadTransferable(type: Data.self),
-                       let uiImage = UIImage(data: data) {
+                    var loadedPayloads: [Data] = []
+                    for item in newItems {
+                        if let data = try? await item.loadTransferable(type: Data.self) {
+                            loadedPayloads.append(data)
+                        }
+                    }
+
+                    if loadedPayloads.count == 1, let singleData = loadedPayloads.first,
+                       let uiImage = UIImage(data: singleData) {
+                        let exif = EXIFExtractor.extractMetadata(from: singleData)
                         await MainActor.run {
+                            capturedPhotoEXIF = exif
                             cameraController.capturedImage = uiImage
                             classifier.scanImage(uiImage) { scanResult in
-                                openDetailSheetIfRecognized(for: scanResult)
+                                openDetailSheetIfRecognized(for: scanResult, exifMetadata: exif)
                             }
+                            selectedPhotoItems = []
+                        }
+                    } else if loadedPayloads.count > 1 {
+                        let engine = classifier.scanEngine
+                        let batchItems = await Task.detached(priority: .userInitiated) {
+                            DiveRollScanCoordinator.processBatch(
+                                photoDataItems: loadedPayloads,
+                                catalog: catalog,
+                                scanEngine: engine
+                            )
+                        }.value
+                        await MainActor.run {
+                            activeDiveRollBatch = DiveRollBatchPresentation(items: batchItems)
+                            selectedPhotoItems = []
+                        }
+                    } else {
+                        await MainActor.run {
+                            selectedPhotoItems = []
                         }
                     }
                 }
@@ -106,25 +141,32 @@ struct CameraIdentifyView: View {
                     scanResult: selection.scanResult,
                     initialSubjectMask: classifier.activeSubjectMask,
                     initialIdentificationSource: selection.identificationSource,
+                    initialEXIFMetadata: selection.exifMetadata,
                     openManualOverrideOnAppear: selection.openManualOverrideOnAppear
                 )
+            }
+            .sheet(item: $activeDiveRollBatch) { batch in
+                DiveRollScanSheetView(items: batch.items)
             }
         }
     }
 
-    private func openDetailSheetIfRecognized(for scan: ScanResult) {
+    private func openDetailSheetIfRecognized(for scan: ScanResult, exifMetadata: PhotoEXIFMetadata? = nil) {
+        let resolvedEXIF = exifMetadata ?? capturedPhotoEXIF
         switch scan.outcome {
         case .speciesMatch(let top, _):
             activeSheetSelection = ScanSheetSelection(
                 taxon: top.taxon,
                 prediction: top.asSpeciesPrediction,
-                scanResult: scan
+                scanResult: scan,
+                exifMetadata: resolvedEXIF
             )
         case .higherRankFallback(let rankTaxon, let aggregatedConfidence, _):
             activeSheetSelection = ScanSheetSelection(
                 taxon: rankTaxon,
                 prediction: SpeciesPrediction(species: rankTaxon, confidence: aggregatedConfidence, rank: 1),
-                scanResult: scan
+                scanResult: scan,
+                exifMetadata: resolvedEXIF
             )
         case .unrecognized:
             // Block one-tap verified species logging when no marine organism is recognized
@@ -170,6 +212,7 @@ struct CameraIdentifyView: View {
                         } else if !cameraController.isUsingSimulatorMode {
                             Button {
                                 cameraController.capturedImage = nil
+                                capturedPhotoEXIF = nil
                             } label: {
                                 Label("Return to Live Camera", systemImage: "camera.viewfinder")
                                     .font(.caption.weight(.semibold))
@@ -352,7 +395,8 @@ struct CameraIdentifyView: View {
                 activeSheetSelection = ScanSheetSelection(
                     taxon: top.taxon,
                     prediction: top.asSpeciesPrediction,
-                    scanResult: scan
+                    scanResult: scan,
+                    exifMetadata: capturedPhotoEXIF
                 )
             } label: {
                 HStack(spacing: 14) {
@@ -422,7 +466,8 @@ struct CameraIdentifyView: View {
                                     taxon: alt.taxon,
                                     prediction: alt.asSpeciesPrediction,
                                     scanResult: scan,
-                                    identificationSource: .candidateSelected
+                                    identificationSource: .candidateSelected,
+                                    exifMetadata: capturedPhotoEXIF
                                 )
                             } label: {
                                 HStack(spacing: 5) {
@@ -455,7 +500,8 @@ struct CameraIdentifyView: View {
                 activeSheetSelection = ScanSheetSelection(
                     taxon: rankTaxon,
                     prediction: SpeciesPrediction(species: rankTaxon, confidence: aggregatedConfidence, rank: 1),
-                    scanResult: scan
+                    scanResult: scan,
+                    exifMetadata: capturedPhotoEXIF
                 )
             } label: {
                 HStack(spacing: 14) {
@@ -526,7 +572,8 @@ struct CameraIdentifyView: View {
                                         taxon: member.taxon,
                                         prediction: member.asSpeciesPrediction,
                                         scanResult: scan,
-                                        identificationSource: .candidateSelected
+                                        identificationSource: .candidateSelected,
+                                        exifMetadata: capturedPhotoEXIF
                                     )
                                 } label: {
                                     HStack(spacing: 5) {
@@ -589,6 +636,7 @@ struct CameraIdentifyView: View {
                             prediction: nil,
                             scanResult: scan,
                             identificationSource: .manualOverride,
+                            exifMetadata: capturedPhotoEXIF,
                             openManualOverrideOnAppear: true
                         )
                     } label: {
@@ -613,8 +661,8 @@ struct CameraIdentifyView: View {
         let isRecognized = classifier.latestScan?.isRecognizedMarineOrganism ?? false
 
         return HStack(spacing: 36) {
-            // Photo Library Picker
-            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+            // Multi-Photo Library Picker (Single Photo -> Subject Mask + EXIF, Multi-Photo -> Dive Roll Scan)
+            PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: 20, matching: .images) {
                 VStack(spacing: 4) {
                     Image(systemName: "photo.on.rectangle.angled")
                         .font(.title3.weight(.semibold))
@@ -628,6 +676,7 @@ struct CameraIdentifyView: View {
 
             // Shutter / Identify Capture Button (disabled for one-tap logging when .unrecognized)
             Button {
+                capturedPhotoEXIF = nil
                 cameraController.captureCurrentFrame { _ in
                     if let latestScan = classifier.latestScan {
                         openDetailSheetIfRecognized(for: latestScan)

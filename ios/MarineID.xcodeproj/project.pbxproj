@@ -23,6 +23,9 @@
 		A100000F0000000000000001 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* ScanEngine.swift */; };
 		A10000100000000000000001 /* SubjectSegmentationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* SubjectSegmentationService.swift */; };
 		A10000110000000000000001 /* SubjectMaskPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000110000000000000001 /* SubjectMaskPhotoView.swift */; };
+		A10000120000000000000001 /* EXIFExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000120000000000000001 /* EXIFExtractor.swift */; };
+		A10000130000000000000001 /* DiveRollScanCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* DiveRollScanCoordinator.swift */; };
+		A10000140000000000000001 /* DiveRollScanSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000140000000000000001 /* DiveRollScanSheetView.swift */; };
 		B10000010000000000000001 /* FieldGuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* FieldGuideCatalogTests.swift */; };
 		B10000020000000000000001 /* MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineSpecies.swift */; };
 		B10000030000000000000001 /* SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* SpeciesCatalogService.swift */; };
@@ -33,6 +36,9 @@
 		B10000080000000000000001 /* SubjectSegmentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000030000000000000001 /* SubjectSegmentationTests.swift */; };
 		B10000090000000000000001 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* PersistenceController.swift */; };
 		B100000A0000000000000001 /* LogbookSightingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000040000000000000001 /* LogbookSightingTests.swift */; };
+		B100000B0000000000000001 /* EXIFExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000120000000000000001 /* EXIFExtractor.swift */; };
+		B100000C0000000000000001 /* DiveRollScanCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* DiveRollScanCoordinator.swift */; };
+		B100000D0000000000000001 /* DiveRollAndEXIFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000050000000000000001 /* DiveRollAndEXIFTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -54,11 +60,15 @@
 		A200000F0000000000000001 /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/ScanEngine.swift; sourceTree = "<group>"; };
 		A20000100000000000000001 /* SubjectSegmentationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/SubjectSegmentationService.swift; sourceTree = "<group>"; };
 		A20000110000000000000001 /* SubjectMaskPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/SubjectMaskPhotoView.swift; sourceTree = "<group>"; };
+		A20000120000000000000001 /* EXIFExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/EXIFExtractor.swift; sourceTree = "<group>"; };
+		A20000130000000000000001 /* DiveRollScanCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/DiveRollScanCoordinator.swift; sourceTree = "<group>"; };
+		A20000140000000000000001 /* DiveRollScanSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/DiveRollScanSheetView.swift; sourceTree = "<group>"; };
 		B00000010000000000000001 /* MarineIDTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MarineIDTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000010000000000000001 /* FieldGuideCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/FieldGuideCatalogTests.swift; sourceTree = "<group>"; };
 		B20000020000000000000001 /* ScanEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/ScanEngineTests.swift; sourceTree = "<group>"; };
 		B20000030000000000000001 /* SubjectSegmentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/SubjectSegmentationTests.swift; sourceTree = "<group>"; };
 		B20000040000000000000001 /* LogbookSightingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/LogbookSightingTests.swift; sourceTree = "<group>"; };
+		B20000050000000000000001 /* DiveRollAndEXIFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/DiveRollAndEXIFTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,10 +109,14 @@
 				A200000F0000000000000001 /* ScanEngine.swift */,
 				A20000100000000000000001 /* SubjectSegmentationService.swift */,
 				A20000110000000000000001 /* SubjectMaskPhotoView.swift */,
+				A20000120000000000000001 /* EXIFExtractor.swift */,
+				A20000130000000000000001 /* DiveRollScanCoordinator.swift */,
+				A20000140000000000000001 /* DiveRollScanSheetView.swift */,
 				B20000010000000000000001 /* FieldGuideCatalogTests.swift */,
 				B20000020000000000000001 /* ScanEngineTests.swift */,
 				B20000030000000000000001 /* SubjectSegmentationTests.swift */,
 				B20000040000000000000001 /* LogbookSightingTests.swift */,
+				B20000050000000000000001 /* DiveRollAndEXIFTests.swift */,
 				A40000020000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -221,6 +235,9 @@
 				A100000F0000000000000001 /* ScanEngine.swift in Sources */,
 				A10000100000000000000001 /* SubjectSegmentationService.swift in Sources */,
 				A10000110000000000000001 /* SubjectMaskPhotoView.swift in Sources */,
+				A10000120000000000000001 /* EXIFExtractor.swift in Sources */,
+				A10000130000000000000001 /* DiveRollScanCoordinator.swift in Sources */,
+				A10000140000000000000001 /* DiveRollScanSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -237,6 +254,9 @@
 				B10000080000000000000001 /* SubjectSegmentationTests.swift in Sources */,
 				B10000090000000000000001 /* PersistenceController.swift in Sources */,
 				B100000A0000000000000001 /* LogbookSightingTests.swift in Sources */,
+				B100000B0000000000000001 /* EXIFExtractor.swift in Sources */,
+				B100000C0000000000000001 /* DiveRollScanCoordinator.swift in Sources */,
+				B100000D0000000000000001 /* DiveRollAndEXIFTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

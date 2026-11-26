@@ -8,6 +8,7 @@ struct SpeciesDetailSheetView: View {
     var scanResult: ScanResult? = nil
     var initialSubjectMask: SubjectMask? = nil
     var initialIdentificationSource: IdentificationSource = .aiMatched
+    var initialEXIFMetadata: PhotoEXIFMetadata? = nil
     var openManualOverrideOnAppear: Bool = false
     var isReadOnlyLogbookView: Bool = false
 
@@ -811,13 +812,30 @@ struct SpeciesDetailSheetView: View {
                         }
                         Slider(value: $depthMeters, in: 0...60, step: 0.5)
                     }
-                    if let loc = locationService.currentLocation {
+                    if let exifCoords = initialEXIFMetadata?.formattedCoordinates {
+                        HStack {
+                            Label("Photo EXIF GPS", systemImage: "photo.badge.checkmark")
+                            Spacer()
+                            Text(exifCoords)
+                                .font(.caption.monospacedDigit())
+                                .foregroundColor(.teal)
+                        }
+                    } else if let loc = locationService.currentLocation {
                         HStack {
                             Label("Offline GPS Fix", systemImage: "location.fill")
                             Spacer()
                             Text(String(format: "%.4f, %.4f", loc.coordinate.latitude, loc.coordinate.longitude))
                                 .font(.caption.monospacedDigit())
                                 .foregroundColor(.secondary)
+                        }
+                    }
+                    if let exifDate = initialEXIFMetadata?.captureDate {
+                        HStack {
+                            Label("EXIF Capture Time", systemImage: "clock.fill")
+                            Spacer()
+                            Text(exifDate.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption)
+                                .foregroundColor(.blue)
                         }
                     }
                 }
@@ -849,11 +867,12 @@ struct SpeciesDetailSheetView: View {
                             identificationSource: effectiveIdentificationSource,
                             image: imageToSave,
                             thumbnailImage: effectiveSubjectMask?.croppedImage,
-                            latitude: coord?.latitude,
-                            longitude: coord?.longitude,
+                            latitude: initialEXIFMetadata?.latitude ?? coord?.latitude,
+                            longitude: initialEXIFMetadata?.longitude ?? coord?.longitude,
                             locationName: diveSiteName,
                             depthMeters: depthMeters,
-                            notes: diverNotes
+                            notes: diverNotes,
+                            timestamp: initialEXIFMetadata?.captureDate ?? Date()
                         )
                         didSaveSighting = true
                         isShowingLogModal = false
