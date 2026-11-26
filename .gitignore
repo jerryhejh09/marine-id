@@ -11,9 +11,14 @@ __pycache__/
 .venv/
 venv/
 
-# Large unbundled ML checkpoints (>50 MB)
+# Large unbundled ML checkpoints & compiled weight bundles (>50 MB)
 *.pth
 *.pt
 *.safetensors
 *.ckpt
-models/weights/*.mlpackage/
+*.mlpackage/
+**/weights/weight.bin
+models/weights/sam2_tiny_snapshot/
+models/weights/SAM2Tiny*.mlmodelc/
+ios/MarineID/Resources/SAM2Tiny*.mlmodelc/
+models/weights/MarineSpeciesClassifier.mlpackage/
