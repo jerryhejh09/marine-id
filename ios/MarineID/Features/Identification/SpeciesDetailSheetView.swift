@@ -7,6 +7,9 @@ struct SpeciesDetailSheetView: View {
     let capturedImage: UIImage?
     var scanResult: ScanResult? = nil
     var initialSubjectMask: SubjectMask? = nil
+    var initialIdentificationSource: IdentificationSource = .aiMatched
+    var openManualOverrideOnAppear: Bool = false
+    var isReadOnlyLogbookView: Bool = false
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var persistence = PersistenceController.shared
@@ -16,9 +19,12 @@ struct SpeciesDetailSheetView: View {
 
     @State private var activeTaxon: Taxon?
     @State private var activeCandidateConfidence: Double?
+    @State private var activeIdentificationSource: IdentificationSource?
     @State private var currentScanResult: ScanResult?
     @State private var currentSubjectMask: SubjectMask?
     @State private var isShowingLogModal = false
+    @State private var isShowingManualOverridePicker = false
+    @State private var manualOverrideSearchQuery = ""
     @State private var didSaveSighting = false
     @State private var diveSiteName = ""
     @State private var depthMeters: Double = 10.0
@@ -30,6 +36,10 @@ struct SpeciesDetailSheetView: View {
 
     private var effectiveSubjectMask: SubjectMask? {
         currentSubjectMask ?? initialSubjectMask
+    }
+
+    private var effectiveIdentificationSource: IdentificationSource {
+        activeIdentificationSource ?? initialIdentificationSource
     }
 
     private var displayedTaxon: Taxon {
@@ -61,7 +71,19 @@ struct SpeciesDetailSheetView: View {
                     heroHeaderCard
 
                     if let photo = capturedImage {
-                        interactiveSubjectMaskSection(photo: photo)
+                        if isReadOnlyLogbookView {
+                            Image(uiImage: photo)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        } else {
+                            interactiveSubjectMaskSection(photo: photo)
+                        }
+                    }
+
+                    if !isReadOnlyLogbookView, let scan = effectiveScanResult {
+                        scanCandidatesAndOverrideCard(for: scan)
                     }
 
                     if let scan = effectiveScanResult,
@@ -110,6 +132,7 @@ struct SpeciesDetailSheetView: View {
                         Button {
                             activeTaxon = nil
                             activeCandidateConfidence = nil
+                            activeIdentificationSource = nil
                         } label: {
                             Label("Back", systemImage: "chevron.left")
                         }
@@ -117,24 +140,36 @@ struct SpeciesDetailSheetView: View {
                         Button("Close") { dismiss() }
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        isShowingLogModal = true
-                    } label: {
-                        Label(
-                            didSaveSighting ? "Logged" : "Log Sighting",
-                            systemImage: didSaveSighting ? "checkmark.circle.fill" : "plus.viewfinder"
-                        )
-                        .font(.subheadline.weight(.semibold))
+                if !isReadOnlyLogbookView {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button {
+                            isShowingLogModal = true
+                        } label: {
+                            Label(
+                                didSaveSighting ? "Logged" : "Log Sighting",
+                                systemImage: didSaveSighting ? "checkmark.circle.fill" : "plus.viewfinder"
+                            )
+                            .font(.subheadline.weight(.semibold))
+                        }
+                        .disabled(didSaveSighting || isUnrecognizedWithoutOverride)
                     }
-                    .disabled(didSaveSighting || isUnrecognizedWithoutOverride)
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                logSightingBottomBar
+                if !isReadOnlyLogbookView {
+                    logSightingBottomBar
+                }
+            }
+            .onAppear {
+                if openManualOverrideOnAppear && !isShowingManualOverridePicker {
+                    isShowingManualOverridePicker = true
+                }
             }
             .sheet(isPresented: $isShowingLogModal) {
                 logSightingFormSheet
+            }
+            .sheet(isPresented: $isShowingManualOverridePicker) {
+                manualOverrideFieldGuideSheet
             }
         }
     }
@@ -228,15 +263,125 @@ struct SpeciesDetailSheetView: View {
                     if let newPrimary = newScan.primaryTaxon {
                         activeTaxon = newPrimary
                         activeCandidateConfidence = newScan.primaryConfidence
+                        activeIdentificationSource = .aiMatched
                     } else {
                         activeTaxon = nil
                         activeCandidateConfidence = nil
+                        activeIdentificationSource = nil
                     }
                 }
             }
         }
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    // MARK: - Scan Candidate Switcher & Field Guide Manual Override
+
+    @ViewBuilder
+    private func scanCandidatesAndOverrideCard(for scan: ScanResult) -> some View {
+        let candidates = scan.rawTopCandidates
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Identification Source: \(effectiveIdentificationSource.displayLabel)", systemImage: effectiveIdentificationSource.badgeIcon)
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(.blue)
+                Spacer()
+                Button {
+                    isShowingManualOverridePicker = true
+                } label: {
+                    Label("Manual Override", systemImage: "magnifyingglass")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.blue.opacity(0.14), in: Capsule())
+                        .foregroundColor(.blue)
+                }
+            }
+
+            if !candidates.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(candidates) { candidate in
+                            let isSelected = displayedTaxon.id == candidate.taxon.id
+                            Button {
+                                activeTaxon = candidate.taxon
+                                activeCandidateConfidence = candidate.confidence
+                                activeIdentificationSource = (candidate.rank == 1 && scan.primaryTaxon?.id == candidate.taxon.id)
+                                    ? .aiMatched
+                                    : .candidateSelected
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text("#\(candidate.rank) \(candidate.taxon.commonName)")
+                                        .font(.caption2.weight(.semibold))
+                                    Text(candidate.confidencePercentage)
+                                        .font(.caption2.monospacedDigit())
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(
+                                    isSelected ? Color.blue : Color.secondary.opacity(0.14),
+                                    in: Capsule()
+                                )
+                                .foregroundColor(isSelected ? .white : .primary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var manualOverrideFieldGuideSheet: some View {
+        let trimmed = manualOverrideSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let matchingTaxa: [Taxon] = catalog.allTaxa.filter { taxon in
+            guard !trimmed.isEmpty else { return taxon.rank == .species }
+            return taxon.commonName.lowercased().contains(trimmed)
+                || taxon.chineseName.lowercased().contains(trimmed)
+                || taxon.scientificName.lowercased().contains(trimmed)
+                || taxon.taxonomy.family.lowercased().contains(trimmed)
+        }
+        return NavigationStack {
+            List(matchingTaxa) { taxon in
+                Button {
+                    activeTaxon = taxon
+                    activeCandidateConfidence = nil
+                    activeIdentificationSource = .manualOverride
+                    isShowingManualOverridePicker = false
+                } label: {
+                    HStack(spacing: 12) {
+                        Circle()
+                            .fill(taxon.primaryColor)
+                            .frame(width: 12, height: 12)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(taxon.commonName)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.primary)
+                            Text("\(taxon.chineseName) • \(taxon.scientificName)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Text(taxon.rank.displayName.uppercased())
+                            .font(.system(size: 9, weight: .heavy))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.blue.opacity(0.14), in: Capsule())
+                            .foregroundColor(.blue)
+                    }
+                }
+            }
+            .searchable(text: $manualOverrideSearchQuery, prompt: "Search English, Chinese, or Latin Taxon")
+            .navigationTitle("Manual Field Guide Override")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { isShowingManualOverridePicker = false }
+                }
+            }
+        }
     }
 
     // MARK: - Higher-Rank Fallback Banner & Contributing Candidates
@@ -268,6 +413,7 @@ struct SpeciesDetailSheetView: View {
                 Button {
                     activeTaxon = candidate.taxon
                     activeCandidateConfidence = candidate.confidence
+                    activeIdentificationSource = .candidateSelected
                 } label: {
                     HStack(spacing: 10) {
                         Circle()
@@ -458,6 +604,8 @@ struct SpeciesDetailSheetView: View {
                         ForEach(directChildTaxa) { genusTaxon in
                             Button {
                                 activeTaxon = genusTaxon
+                                activeCandidateConfidence = nil
+                                activeIdentificationSource = .manualOverride
                             } label: {
                                 Text(genusTaxon.scientificName)
                                     .font(.caption.italic().weight(.semibold))
@@ -478,6 +626,8 @@ struct SpeciesDetailSheetView: View {
             ForEach(memberSpeciesList) { member in
                 Button {
                     activeTaxon = member
+                    activeCandidateConfidence = nil
+                    activeIdentificationSource = .manualOverride
                 } label: {
                     HStack(spacing: 12) {
                         Circle()
@@ -530,6 +680,8 @@ struct SpeciesDetailSheetView: View {
                        linkedTaxon.id != displayedTaxon.id {
                         Button {
                             activeTaxon = linkedTaxon
+                            activeCandidateConfidence = nil
+                            activeIdentificationSource = .manualOverride
                         } label: {
                             HStack(spacing: 4) {
                                 Text(item.value)
@@ -631,6 +783,20 @@ struct SpeciesDetailSheetView: View {
                             .italic()
                             .foregroundColor(.secondary)
                     }
+                    HStack {
+                        Label("Identification Source", systemImage: effectiveIdentificationSource.badgeIcon)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text(effectiveIdentificationSource.displayLabel)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.blue)
+                    }
+                    Button("Choose Different Taxon from Field Guide") {
+                        isShowingLogModal = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            isShowingManualOverridePicker = true
+                        }
+                    }
                 }
 
                 Section("Dive & Location Metadata") {
@@ -671,10 +837,18 @@ struct SpeciesDetailSheetView: View {
                     Button("Save") {
                         let imageToSave = capturedImage ?? SpeciesCatalogService.shared.renderSpecimenSampleImage(for: displayedTaxon)
                         let coord = locationService.currentLocation?.coordinate
+                        let savedConfidence: Double = {
+                            if effectiveIdentificationSource == .manualOverride {
+                                return displayedConfidence ?? 1.0
+                            }
+                            return displayedConfidence ?? prediction?.confidence ?? 1.0
+                        }()
                         persistence.addSighting(
                             species: displayedTaxon,
-                            confidence: displayedConfidence ?? prediction?.confidence ?? 1.0,
+                            confidence: savedConfidence,
+                            identificationSource: effectiveIdentificationSource,
                             image: imageToSave,
+                            thumbnailImage: effectiveSubjectMask?.croppedImage,
                             latitude: coord?.latitude,
                             longitude: coord?.longitude,
                             locationName: diveSiteName,

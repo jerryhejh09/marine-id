@@ -37,6 +37,8 @@ struct ScanSheetSelection: Identifiable {
     let taxon: Taxon
     let prediction: SpeciesPrediction?
     let scanResult: ScanResult?
+    var identificationSource: IdentificationSource = .aiMatched
+    var openManualOverrideOnAppear: Bool = false
 }
 
 // MARK: - Main Camera & On-Device Identification View
@@ -102,7 +104,9 @@ struct CameraIdentifyView: View {
                     prediction: selection.prediction,
                     capturedImage: cameraController.capturedImage,
                     scanResult: selection.scanResult,
-                    initialSubjectMask: classifier.activeSubjectMask
+                    initialSubjectMask: classifier.activeSubjectMask,
+                    initialIdentificationSource: selection.identificationSource,
+                    openManualOverrideOnAppear: selection.openManualOverrideOnAppear
                 )
             }
         }
@@ -417,7 +421,8 @@ struct CameraIdentifyView: View {
                                 activeSheetSelection = ScanSheetSelection(
                                     taxon: alt.taxon,
                                     prediction: alt.asSpeciesPrediction,
-                                    scanResult: scan
+                                    scanResult: scan,
+                                    identificationSource: .candidateSelected
                                 )
                             } label: {
                                 HStack(spacing: 5) {
@@ -520,7 +525,8 @@ struct CameraIdentifyView: View {
                                     activeSheetSelection = ScanSheetSelection(
                                         taxon: member.taxon,
                                         prediction: member.asSpeciesPrediction,
-                                        scanResult: scan
+                                        scanResult: scan,
+                                        identificationSource: .candidateSelected
                                     )
                                 } label: {
                                     HStack(spacing: 5) {
@@ -575,6 +581,26 @@ struct CameraIdentifyView: View {
                     .font(.caption)
                     .foregroundColor(.white.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
+
+                if let fallbackTaxon = catalog.allSpecies.first {
+                    Button {
+                        activeSheetSelection = ScanSheetSelection(
+                            taxon: fallbackTaxon,
+                            prediction: nil,
+                            scanResult: scan,
+                            identificationSource: .manualOverride,
+                            openManualOverrideOnAppear: true
+                        )
+                    } label: {
+                        Label("Manual Field Guide Override", systemImage: "magnifyingglass")
+                            .font(.caption.weight(.bold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.orange.opacity(0.25), in: Capsule())
+                            .foregroundColor(.orange)
+                    }
+                    .padding(.top, 2)
+                }
             }
 
             Spacer(minLength: 0)

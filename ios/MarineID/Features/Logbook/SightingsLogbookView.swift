@@ -4,16 +4,10 @@ struct SightingsLogbookView: View {
     @ObservedObject private var persistence = PersistenceController.shared
     @ObservedObject private var catalog = SpeciesCatalogService.shared
 
-    @State private var selectedSpeciesForDetail: MarineSpecies?
+    @State private var selectedRecordForDetail: SightingRecordMO?
 
-    private var uniqueSpeciesCount: Int {
-        Set(persistence.sightings.map(\.speciesId)).count
-    }
-
-    private var threatenedSightingsCount: Int {
-        persistence.sightings.filter { record in
-            catalog.species(forId: record.speciesId)?.iucnStatus.isThreatened == true
-        }.count
+    private var summary: LogbookSummary {
+        persistence.logbookSummary(catalog: catalog)
     }
 
     var body: some View {
@@ -33,7 +27,7 @@ struct SightingsLogbookView: View {
                                 .foregroundColor(.secondary)
                             Text("No Marine Sightings Logged Yet")
                                 .font(.headline)
-                            Text("Identify marine fauna with the camera or browse the Marine Guide to record your first dive sighting.")
+                            Text("Identify marine fauna with the camera or browse the Field Guide to record your first dive sighting.")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)
@@ -45,9 +39,7 @@ struct SightingsLogbookView: View {
                     Section("Chronological Dive Log") {
                         ForEach(persistence.sightings) { record in
                             Button {
-                                if let sp = catalog.species(forId: record.speciesId) {
-                                    selectedSpeciesForDetail = sp
-                                }
+                                selectedRecordForDetail = record
                             } label: {
                                 sightingRow(record)
                             }
@@ -61,17 +53,46 @@ struct SightingsLogbookView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Sightings Logbook")
-            .sheet(item: $selectedSpeciesForDetail) { sp in
-                SpeciesDetailSheetView(species: sp, prediction: nil, capturedImage: nil)
+            .sheet(item: $selectedRecordForDetail) { record in
+                if let taxon = catalog.taxon(forId: record.taxonId) {
+                    SpeciesDetailSheetView(
+                        species: taxon,
+                        prediction: SpeciesPrediction(species: taxon, confidence: record.confidence, rank: 1),
+                        capturedImage: persistence.loadSightingPhoto(named: record.fullPhotoFileName ?? record.thumbnailFileName),
+                        initialIdentificationSource: record.identificationSource,
+                        isReadOnlyLogbookView: true
+                    )
+                }
             }
         }
     }
 
     private var summaryStatsHeader: some View {
-        HStack(spacing: 12) {
-            statBox(value: "\(persistence.sightings.count)", label: "Sightings", icon: "camera.viewfinder", color: .blue)
-            statBox(value: "\(uniqueSpeciesCount)", label: "Unique Taxa", icon: "fish.fill", color: .teal)
-            statBox(value: "\(threatenedSightingsCount)", label: "Threatened", icon: "shield.lefthalf.filled", color: .orange)
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            statBox(
+                value: "\(summary.uniqueSpeciesCount)",
+                label: "Unique Species",
+                icon: "fish.fill",
+                color: .teal
+            )
+            statBox(
+                value: "\(summary.higherRankSightingsCount)",
+                label: "Higher-Rank Sightings",
+                icon: "point.3.connected.trianglepath.dotted",
+                color: .indigo
+            )
+            statBox(
+                value: "\(summary.totalSightingsCount)",
+                label: "Total Sightings",
+                icon: "camera.viewfinder",
+                color: .blue
+            )
+            statBox(
+                value: "\(summary.threatenedSightingsCount)",
+                label: "Threatened Taxa",
+                icon: "shield.lefthalf.filled",
+                color: .orange
+            )
         }
         .padding(.vertical, 8)
     }
@@ -88,6 +109,7 @@ struct SightingsLogbookView: View {
             Text(label)
                 .font(.caption.weight(.medium))
                 .foregroundColor(.secondary)
+                .lineLimit(1)
         }
         .padding(12)
         .frame(maxWidth: .infinity)
@@ -96,7 +118,7 @@ struct SightingsLogbookView: View {
 
     private func sightingRow(_ record: SightingRecordMO) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            if let uiImage = persistence.loadSightingPhoto(named: record.photoFileName) {
+            if let uiImage = persistence.loadSightingPhoto(named: record.thumbnailFileName ?? record.fullPhotoFileName) {
                 Image(uiImage: uiImage)
                     .resizable()
                     .scaledToFill()
@@ -119,14 +141,32 @@ struct SightingsLogbookView: View {
                         .foregroundColor(.secondary)
                 }
 
-                Text(record.scientificName)
-                    .font(.caption.italic())
-                    .foregroundColor(.secondary)
+                HStack(spacing: 6) {
+                    Text(record.scientificName)
+                        .font(.caption.italic())
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
 
-                HStack(spacing: 10) {
+                    Text(record.taxonRank.displayName.uppercased())
+                        .font(.system(size: 9, weight: .heavy))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(
+                            record.taxonRank == .species ? Color.teal.opacity(0.18) : Color.indigo.opacity(0.18),
+                            in: Capsule()
+                        )
+                        .foregroundColor(record.taxonRank == .species ? .teal : .indigo)
+                }
+
+                HStack(spacing: 8) {
                     Label(String(format: "%.1fm", record.depthMeters), systemImage: "arrow.down.to.line")
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.blue)
+
+                    Label(record.identificationSource.displayLabel, systemImage: record.identificationSource.badgeIcon)
+                        .font(.caption2.weight(.medium))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
 
                     if let locName = record.locationName {
                         Label(locName, systemImage: "mappin.and.ellipse")

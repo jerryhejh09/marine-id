@@ -31,6 +31,8 @@
 		B10000060000000000000001 /* ScanEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* ScanEngineTests.swift */; };
 		B10000070000000000000001 /* SubjectSegmentationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* SubjectSegmentationService.swift */; };
 		B10000080000000000000001 /* SubjectSegmentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000030000000000000001 /* SubjectSegmentationTests.swift */; };
+		B10000090000000000000001 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* PersistenceController.swift */; };
+		B100000A0000000000000001 /* LogbookSightingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000040000000000000001 /* LogbookSightingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -56,6 +58,7 @@
 		B20000010000000000000001 /* FieldGuideCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/FieldGuideCatalogTests.swift; sourceTree = "<group>"; };
 		B20000020000000000000001 /* ScanEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/ScanEngineTests.swift; sourceTree = "<group>"; };
 		B20000030000000000000001 /* SubjectSegmentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/SubjectSegmentationTests.swift; sourceTree = "<group>"; };
+		B20000040000000000000001 /* LogbookSightingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/LogbookSightingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,6 +102,7 @@
 				B20000010000000000000001 /* FieldGuideCatalogTests.swift */,
 				B20000020000000000000001 /* ScanEngineTests.swift */,
 				B20000030000000000000001 /* SubjectSegmentationTests.swift */,
+				B20000040000000000000001 /* LogbookSightingTests.swift */,
 				A40000020000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -231,6 +235,8 @@
 				B10000060000000000000001 /* ScanEngineTests.swift in Sources */,
 				B10000070000000000000001 /* SubjectSegmentationService.swift in Sources */,
 				B10000080000000000000001 /* SubjectSegmentationTests.swift in Sources */,
+				B10000090000000000000001 /* PersistenceController.swift in Sources */,
+				B100000A0000000000000001 /* LogbookSightingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

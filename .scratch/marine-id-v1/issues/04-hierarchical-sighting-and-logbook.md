@@ -4,10 +4,10 @@
 
 **Blocked by:** 01: XCTest Target & Unified Two-Tier Taxon Field Guide, 02: Three-State Scan Engine with Negative Background Anchors & Hierarchical Fallback
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] CoreData `Sighting` schema stores `taxonId`, `taxonRank` (`species | genus | family`), `identificationSource` (`aiMatched | candidateSelected | manualOverride`), `fullPhotoFileName`, and `thumbnailFileName`
-- [ ] Users can save a **Sighting** directly from a `HigherRankFallback` result at Genus or Family rank
-- [ ] Users can switch to a runner-up **Scan** candidate (`candidateSelected`) or search the **Field Guide** (`manualOverride`) before saving a **Sighting**
-- [ ] **Logbook** summary metrics report `uniqueSpeciesCount` (distinct species-rank `taxonId`s) separately from `higherRankSightingsCount` (genus/family sightings) and `threatenedSightingsCount`
-- [ ] Integration tests against in-memory CoreData verify rank-separated metrics, candidate overrides, and thumbnail persistence
+- [x] CoreData `Sighting` schema stores `taxonId`, `taxonRank` (`species | genus | family`), `identificationSource` (`aiMatched | candidateSelected | manualOverride`), `fullPhotoFileName`, and `thumbnailFileName`
+- [x] Users can save a **Sighting** directly from a `HigherRankFallback` result at Genus or Family rank
+- [x] Users can switch to a runner-up **Scan** candidate (`candidateSelected`) or search the **Field Guide** (`manualOverride`) before saving a **Sighting**
+- [x] **Logbook** summary metrics report `uniqueSpeciesCount` (distinct species-rank `taxonId`s) separately from `higherRankSightingsCount` (genus/family sightings) and `threatenedSightingsCount`
+- [x] Integration tests against in-memory CoreData verify rank-separated metrics, candidate overrides, and thumbnail persistence
