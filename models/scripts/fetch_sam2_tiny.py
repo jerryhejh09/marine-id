@@ -95,7 +95,11 @@ def fetch_and_compile(plan: SAM2FetchPlan, dry_run: bool = False) -> None:
     )
 
     for comp in plan.components:
-        matches = sorted(local_snapshot.rglob(comp.package_filename))
+        matches = sorted(
+            p
+            for p in local_snapshot.rglob(f"{comp.name}*.mlpackage")
+            if ".cache" not in p.parts and (p / "Manifest.json").exists()
+        )
         if not matches:
             print(
                 f"[ERROR] Missing required SAM 2 Tiny component {comp.package_filename} in {local_snapshot}",
@@ -107,11 +111,11 @@ def fetch_and_compile(plan: SAM2FetchPlan, dry_run: bool = False) -> None:
             ["xcrun", "coremlcompiler", "compile", str(pkg_path), str(plan.output_dir)],
             check=True,
         )
-        compiled_src = plan.output_dir / comp.compiled_dir_name
+        compiled_src = plan.output_dir / f"{pkg_path.stem}.mlmodelc"
         if comp.ios_target_dir.exists():
             shutil.rmtree(comp.ios_target_dir)
         shutil.copytree(compiled_src, comp.ios_target_dir)
-        print(f"[OK] Compiled & synced {comp.compiled_dir_name} -> {comp.ios_target_dir}")
+        print(f"[OK] Compiled & synced {pkg_path.stem}.mlmodelc -> {comp.ios_target_dir}")
 
 
 def main() -> None:

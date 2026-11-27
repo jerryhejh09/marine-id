@@ -185,7 +185,6 @@ def export_bioclip_to_coreml(
     classifier_config = ct.ClassifierConfig(
         class_labels=class_labels,
         predicted_feature_name="classLabel",
-        predicted_probabilities_name="classLabelProbs",
     )
 
     precision = ct.precision.FLOAT32 if quantize == "fp32" else ct.precision.FLOAT16
@@ -285,7 +284,6 @@ def export_pytorch_to_coreml(
     classifier_config = ct.ClassifierConfig(
         class_labels=class_labels,
         predicted_feature_name="classLabel",
-        predicted_probabilities_name="classLabelProbs",
     )
 
     precision = ct.precision.FLOAT16 if quantize == "fp16" else ct.precision.FLOAT32
