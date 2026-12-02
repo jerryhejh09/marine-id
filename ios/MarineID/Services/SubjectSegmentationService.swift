@@ -598,13 +598,14 @@ final class SubjectSegmentationService {
             pts = [(b.minX * 1024.0, b.minY * 1024.0), (b.maxX * 1024.0, b.maxY * 1024.0)]
             lbls = [2.0, 3.0] // top-left corner, bottom-right corner
         case .autoSaliency:
-            if let vbox = encoding.visionSalientRect, (vbox.width * vbox.height) <= 0.80 {
+            if let vbox = encoding.visionSalientRect, (vbox.width * vbox.height) <= 0.70 {
                 pts = [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)]
                 lbls = [2.0, 3.0]
             } else {
-                // When background clutter makes saliency span >80% of the frame, seed SAM 2 Tiny at the center subject
-                pts = [(512.0, 512.0), (0.0, 0.0)]
-                lbls = [1.0, -1.0]
+                // When saliency is missing or spans >70% of the frame due to busy reef clutter,
+                // prompt SAM 2 Tiny with a centered 60%x60% box rather than a single point (which can lock onto a single stripe).
+                pts = [(204.8, 204.8), (819.2, 819.2)]
+                lbls = [2.0, 3.0]
             }
         }
 
@@ -642,36 +643,52 @@ final class SubjectSegmentationService {
             return nil
         }
 
-        // Select best-scoring mask among the 3 SAM 2 output masks
-        var bestK = 0
-        var bestScore = -Double.infinity
-        for k in 0..<3 {
-            let s = scores[[0, k] as [NSNumber]].doubleValue
-            if s > bestScore {
-                bestScore = s
-                bestK = k
-            }
-        }
-
-        // Map 256x256 SAM2 logits (> 0.0) onto our 64x64 grid
+        // Select best-scoring mask among the 3 SAM 2 output masks, avoiding tiny specks (<1%) or full-frame (>85%) when a healthy object mask exists
         let gw = encoding.gridWidth
         let gh = encoding.gridHeight
-        var grid = [Bool](repeating: false, count: gw * gh)
-        var activeCount = 0
+        let totalCells = Double(gw * gh)
 
-        for y in 0..<gh {
-            let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
-            for x in 0..<gw {
-                let sx = min(255, Int((Double(x) + 0.5) / Double(gw) * 256.0))
-                let logit = lowResMasks[[0, bestK, sy, sx] as [NSNumber]].doubleValue
-                if logit > 0.0 {
-                    grid[y * gw + x] = true
-                    activeCount += 1
+        struct MaskCandidate {
+            let k: Int
+            let score: Double
+            let grid: [Bool]
+            let activeFraction: Double
+        }
+
+        var candidates: [MaskCandidate] = []
+        candidates.reserveCapacity(3)
+
+        for k in 0..<3 {
+            let s = scores[[0, k] as [NSNumber]].doubleValue
+            var grid = [Bool](repeating: false, count: gw * gh)
+            var activeCount = 0
+            for y in 0..<gh {
+                let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
+                for x in 0..<gw {
+                    let sx = min(255, Int((Double(x) + 0.5) / Double(gw) * 256.0))
+                    let logit = lowResMasks[[0, k, sy, sx] as [NSNumber]].doubleValue
+                    if logit > 0.0 {
+                        grid[y * gw + x] = true
+                        activeCount += 1
+                    }
                 }
+            }
+            if activeCount > 0 {
+                candidates.append(MaskCandidate(
+                    k: k,
+                    score: s,
+                    grid: grid,
+                    activeFraction: Double(activeCount) / totalCells
+                ))
             }
         }
 
-        return activeCount > 0 ? grid : nil
+        guard !candidates.isEmpty else { return nil }
+
+        let healthy = candidates.filter { $0.activeFraction >= 0.01 && $0.activeFraction <= 0.78 && $0.score >= 0.15 }
+        let chosen = healthy.max(by: { $0.score < $1.score })
+            ?? candidates.max(by: { $0.score < $1.score })
+        return chosen?.grid
     }
 
     // MARK: - Step 3: Bounding Box & Glowing Contour Extraction
