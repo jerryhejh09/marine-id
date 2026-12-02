@@ -66,10 +66,8 @@ def build_bioclip_class_prompts(species_json_path: Path) -> tuple[list[str], lis
         labels.append(item["id"])
         sci_name = item["scientificName"]
         common_name = item["commonName"]
-        family = item.get("taxonomy", {}).get("family", "")
-        category = item.get("category", "marine organism")
         prompts.append(
-            f"a biological photograph of {sci_name}, {common_name}, family {family}, {category}, underwater marine organism"
+            f"a photo of {sci_name}, {common_name}"
         )
 
     for anchor_id in NEGATIVE_BACKGROUND_ANCHORS:
