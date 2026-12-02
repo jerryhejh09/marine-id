@@ -80,13 +80,21 @@ def build_bioclip_class_prompts(species_json_path: Path) -> tuple[list[str], lis
 
 
 def compile_and_sync_ios_bundle(model_path: Path, output_dir: Path) -> None:
+    import shutil
+
+    target_local = output_dir / "MarineSpeciesClassifier.mlmodelc"
+    if target_local.exists():
+        shutil.rmtree(target_local)
     subprocess.run(
         ["xcrun", "coremlcompiler", "compile", str(model_path), str(output_dir)],
         check=True,
     )
-    print(f"[OK] Compiled .mlmodelc at {output_dir / 'MarineSpeciesClassifier.mlmodelc'}")
+    print(f"[OK] Compiled .mlmodelc at {target_local}")
 
     if IOS_RESOURCES_DIR.exists():
+        target_ios = IOS_RESOURCES_DIR / "MarineSpeciesClassifier.mlmodelc"
+        if target_ios.exists():
+            shutil.rmtree(target_ios)
         subprocess.run(
             ["xcrun", "coremlcompiler", "compile", str(model_path), str(IOS_RESOURCES_DIR)],
             check=True,
@@ -115,7 +123,7 @@ def export_bioclip_to_coreml(
     output_dir: Path,
     model_id: str = "hf-hub:imageomics/bioclip",
     quantize: str = "int8",
-    temperature: float = 20.0,
+    temperature: float | None = None,
     compile_for_ios: bool = True,
 ) -> None:
     """Exports BioCLIP ViT-B/16 fused with a `[N_marine + N_neg, 512]` text-embedding head."""
@@ -145,6 +153,12 @@ def export_bioclip_to_coreml(
         tokens = tokenizer(prompts)
         text_features = clip_model.encode_text(tokens)
         text_features = F.normalize(text_features, dim=-1)  # [N_classes, 512]
+        effective_scale = (
+            float(temperature)
+            if temperature is not None
+            else float(clip_model.logit_scale.exp().item())
+        )
+    print(f"[INFO] Using BioCLIP logit scale: {effective_scale:.2f}")
 
     class FusedBioCLIPMarineClassifier(nn.Module):
         def __init__(self, visual: nn.Module, head_weights: torch.Tensor, scale: float):
@@ -169,7 +183,7 @@ def export_bioclip_to_coreml(
             logits = (img_features @ self.head_weights) * self.scale
             return self.softmax(logits)
 
-    fused = FusedBioCLIPMarineClassifier(clip_model.visual, text_features, temperature).eval()
+    fused = FusedBioCLIPMarineClassifier(clip_model.visual, text_features, effective_scale).eval()
     example_input = torch.rand(1, 3, 224, 224)
     traced = torch.jit.trace(fused, example_input)
 

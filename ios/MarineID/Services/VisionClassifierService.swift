@@ -14,6 +14,7 @@ final class VisionClassifierService: ObservableObject {
     @Published private(set) var modelStatusMessage: String = "Initializing CoreML..."
 
     private var vnModel: VNCoreMLModel?
+    private var usesStarterColorPrototypeROI: Bool = true
     private let catalog: SpeciesCatalogService
     private let segmentationService: SubjectSegmentationService
     private let visionQueue = DispatchQueue(label: "com.marineid.vision.inference", qos: .userInitiated)
@@ -30,7 +31,11 @@ final class VisionClassifierService: ObservableObject {
     }
 
     var scanEngine: ScanEngine {
-        ScanEngine(catalog: catalog, vnModel: vnModel)
+        ScanEngine(
+            catalog: catalog,
+            vnModel: vnModel,
+            usesStarterColorPrototypeROI: usesStarterColorPrototypeROI
+        )
     }
 
     private func loadCoreMLModel() {
@@ -40,9 +45,13 @@ final class VisionClassifierService: ObservableObject {
         if let compiledURL = Bundle.main.url(forResource: "MarineSpeciesClassifier", withExtension: "mlmodelc"),
            let mlModel = try? MLModel(contentsOf: compiledURL, configuration: config),
            let visionModel = try? VNCoreMLModel(for: mlModel) {
+            let userMeta = mlModel.modelDescription.metadata[.creatorDefinedKey] as? [String: String]
+            self.usesStarterColorPrototypeROI = (userMeta?["backbone_arch"] == nil)
             self.vnModel = visionModel
             self.isModelLoaded = true
-            self.modelStatusMessage = "On-Device CoreML Ready (Marine Taxa + Negative Anchors)"
+            self.modelStatusMessage = self.usesStarterColorPrototypeROI
+                ? "Starter CoreML Ready (Marine Taxa + Negative Anchors)"
+                : "BioCLIP ViT-B/16 CoreML Ready (Marine Taxa + Negative Anchors)"
             return
         }
 
