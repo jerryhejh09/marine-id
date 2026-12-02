@@ -204,7 +204,11 @@ final class SubjectSegmentationService {
         self.contextMarginFraction = contextMarginFraction
         if useSAM2CoreML {
             let config = MLModelConfiguration()
+            #if targetEnvironment(simulator)
+            config.computeUnits = .cpuOnly
+            #else
             config.computeUnits = .all
+            #endif
             self.sam2ImageEncoderModel = sam2EncoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
             self.sam2PromptEncoderModel = sam2PromptEncoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
             self.sam2MaskDecoderModel = sam2MaskDecoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
@@ -551,7 +555,8 @@ final class SubjectSegmentationService {
             }
 
             var mask = [Bool](repeating: false, count: gw * gh)
-            if !bestComponent.isEmpty {
+            let maxFloodCells = Int(Double(gw * gh) * 0.75)
+            if !bestComponent.isEmpty && bestComponent.count <= maxFloodCells {
                 for idx in bestComponent {
                     mask[idx] = true
                 }
