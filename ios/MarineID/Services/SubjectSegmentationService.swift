@@ -333,21 +333,32 @@ final class SubjectSegmentationService {
             sam2Features = try? encoderModel.prediction(from: provider)
         }
 
-        // 2. Run Apple Vision attention saliency request as part of fallback encoding
+        // 2. Run Apple Vision foreground instance mask (iOS 17+) or attention saliency as auto-prompt seed
         var visionSalientBox: NormalizedRect? = nil
-        let saliencyRequest = VNGenerateAttentionBasedSaliencyImageRequest()
         let requestHandler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        if (try? requestHandler.perform([saliencyRequest])) != nil,
-           let observation = saliencyRequest.results?.first as? VNSaliencyImageObservation,
-           let primaryObject = observation.salientObjects?.max(by: { $0.confidence < $1.confidence }) {
-            // Convert Vision bottom-left normalized boundingBox to top-left normalized coordinates
-            let vbox = primaryObject.boundingBox
-            visionSalientBox = NormalizedRect(
-                x: max(0.0, min(1.0, Double(vbox.minX))),
-                y: max(0.0, min(1.0, Double(1.0 - vbox.maxY))),
-                width: max(0.02, min(1.0, Double(vbox.width))),
-                height: max(0.02, min(1.0, Double(vbox.height)))
-            )
+        if #available(iOS 17.0, macOS 14.0, *) {
+            let fgRequest = VNGenerateForegroundInstanceMaskRequest()
+            if (try? requestHandler.perform([fgRequest])) != nil,
+               let fgObs = fgRequest.results?.first,
+               !fgObs.allInstances.isEmpty,
+               let maskBuffer = try? fgObs.generateScaledMaskForImage(forInstances: fgObs.allInstances, from: requestHandler) {
+                visionSalientBox = Self.boundingBoxFromPixelMask(maskBuffer)
+            }
+        }
+        if visionSalientBox == nil {
+            let saliencyRequest = VNGenerateAttentionBasedSaliencyImageRequest()
+            if (try? requestHandler.perform([saliencyRequest])) != nil,
+               let observation = saliencyRequest.results?.first as? VNSaliencyImageObservation,
+               let primaryObject = observation.salientObjects?.max(by: { $0.confidence < $1.confidence }) {
+                // Convert Vision bottom-left normalized boundingBox to top-left normalized coordinates
+                let vbox = primaryObject.boundingBox
+                visionSalientBox = NormalizedRect(
+                    x: max(0.0, min(1.0, Double(vbox.minX))),
+                    y: max(0.0, min(1.0, Double(1.0 - vbox.maxY))),
+                    width: max(0.02, min(1.0, Double(vbox.width))),
+                    height: max(0.02, min(1.0, Double(vbox.height)))
+                )
+            }
         }
 
         // Estimate background water RGB from the outer perimeter ring
@@ -587,10 +598,11 @@ final class SubjectSegmentationService {
             pts = [(b.minX * 1024.0, b.minY * 1024.0), (b.maxX * 1024.0, b.maxY * 1024.0)]
             lbls = [2.0, 3.0] // top-left corner, bottom-right corner
         case .autoSaliency:
-            if let vbox = encoding.visionSalientRect {
+            if let vbox = encoding.visionSalientRect, (vbox.width * vbox.height) <= 0.80 {
                 pts = [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)]
                 lbls = [2.0, 3.0]
             } else {
+                // When background clutter makes saliency span >80% of the frame, seed SAM 2 Tiny at the center subject
                 pts = [(512.0, 512.0), (0.0, 0.0)]
                 lbls = [1.0, -1.0]
             }
@@ -769,6 +781,48 @@ final class SubjectSegmentationService {
         }
 
         return contour
+    }
+
+    private static func boundingBoxFromPixelMask(_ pixelBuffer: CVPixelBuffer) -> NormalizedRect? {
+        CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return nil }
+        let width = CVPixelBufferGetWidth(pixelBuffer)
+        let height = CVPixelBufferGetHeight(pixelBuffer)
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        let format = CVPixelBufferGetPixelFormatType(pixelBuffer)
+
+        var minX = width
+        var maxX = -1
+        var minY = height
+        var maxY = -1
+
+        let step = max(1, min(width, height) / 128)
+        for y in stride(from: 0, to: height, by: step) {
+            let rowPtr = baseAddress.advanced(by: y * bytesPerRow)
+            for x in stride(from: 0, to: width, by: step) {
+                let isForeground: Bool
+                if format == kCVPixelFormatType_OneComponent32Float {
+                    isForeground = rowPtr.assumingMemoryBound(to: Float32.self)[x] > 0.5
+                } else {
+                    isForeground = rowPtr.assumingMemoryBound(to: UInt8.self)[x] > 127
+                }
+                if isForeground {
+                    if x < minX { minX = x }
+                    if x > maxX { maxX = x }
+                    if y < minY { minY = y }
+                    if y > maxY { maxY = y }
+                }
+            }
+        }
+
+        guard maxX > minX && maxY > minY else { return nil }
+        return NormalizedRect(
+            x: Double(minX) / Double(width),
+            y: Double(minY) / Double(height),
+            width: max(0.02, Double(maxX - minX + step) / Double(width)),
+            height: max(0.02, Double(maxY - minY + step) / Double(height))
+        )
     }
 
     private static func colorDistanceSq(
