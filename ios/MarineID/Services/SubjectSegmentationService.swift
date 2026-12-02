@@ -196,16 +196,23 @@ final class SubjectSegmentationService {
 
     init(
         contextMarginFraction: Double = SubjectSegmentationService.defaultContextMarginFraction,
+        useSAM2CoreML: Bool = true,
         sam2EncoderURL: URL? = Bundle.main.url(forResource: "SAM2TinyImageEncoder", withExtension: "mlmodelc"),
         sam2PromptEncoderURL: URL? = Bundle.main.url(forResource: "SAM2TinyPromptEncoder", withExtension: "mlmodelc"),
         sam2MaskDecoderURL: URL? = Bundle.main.url(forResource: "SAM2TinyMaskDecoder", withExtension: "mlmodelc")
     ) {
         self.contextMarginFraction = contextMarginFraction
-        let config = MLModelConfiguration()
-        config.computeUnits = .all
-        self.sam2ImageEncoderModel = sam2EncoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
-        self.sam2PromptEncoderModel = sam2PromptEncoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
-        self.sam2MaskDecoderModel = sam2MaskDecoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
+        if useSAM2CoreML {
+            let config = MLModelConfiguration()
+            config.computeUnits = .all
+            self.sam2ImageEncoderModel = sam2EncoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
+            self.sam2PromptEncoderModel = sam2PromptEncoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
+            self.sam2MaskDecoderModel = sam2MaskDecoderURL.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
+        } else {
+            self.sam2ImageEncoderModel = nil
+            self.sam2PromptEncoderModel = nil
+            self.sam2MaskDecoderModel = nil
+        }
     }
 
     var activeBackend: SegmentationBackend {

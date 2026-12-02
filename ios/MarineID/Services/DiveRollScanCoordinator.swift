@@ -61,7 +61,7 @@ enum DiveRollScanCoordinator {
         photoDataItems: [Data],
         catalog: SpeciesCatalogService = .shared,
         scanEngine: ScanEngine? = nil,
-        segmentationService: SubjectSegmentationService = SubjectSegmentationService()
+        segmentationService: SubjectSegmentationService = SubjectSegmentationService(useSAM2CoreML: false)
     ) -> [DiveRollItem] {
         let activeEngine = scanEngine ?? ScanEngine(catalog: catalog)
         var results: [DiveRollItem] = []

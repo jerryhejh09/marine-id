@@ -57,6 +57,7 @@ struct CameraIdentifyView: View {
 
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var isShowingFileImporter = false
+    @State private var isProcessingPhotos = false
     @State private var simulatorImportAlertMessage: String?
     @State private var capturedPhotoEXIF: PhotoEXIFMetadata?
     @State private var activeSheetSelection: ScanSheetSelection?
@@ -89,6 +90,23 @@ struct CameraIdentifyView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+
+                if isProcessingPhotos {
+                    ZStack {
+                        Color.black.opacity(0.45).ignoresSafeArea()
+                        VStack(spacing: 12) {
+                            ProgressView()
+                                .progressViewStyle(.circular)
+                                .tint(.cyan)
+                                .scaleEffect(1.3)
+                            Text("Scanning with BioCLIP + SAM 2...")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.white)
+                        }
+                        .padding(24)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    }
+                }
             }
             .navigationBarHidden(true)
             .onAppear {
@@ -159,6 +177,7 @@ struct CameraIdentifyView: View {
 
     #if targetEnvironment(simulator)
     private func loadSimulatorMacTestPhotos() {
+        isProcessingPhotos = true
         Task {
             let allowedExts: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp"]
             let docsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
@@ -168,36 +187,42 @@ struct CameraIdentifyView: View {
                 URL(fileURLWithPath: "/Users/kevinhe/Downloads/MarineID", isDirectory: true),
             ].compactMap { $0 }
 
-            var payloads: [Data] = []
-            for dirURL in candidateDirs {
-                guard let files = try? FileManager.default.contentsOfDirectory(
-                    at: dirURL,
-                    includingPropertiesForKeys: nil,
-                    options: [.skipsHiddenFiles]
-                ) else { continue }
-                for fileURL in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-                    if allowedExts.contains(fileURL.pathExtension.lowercased()),
-                       let data = try? Data(contentsOf: fileURL),
-                       UIImage(data: data) != nil {
-                        payloads.append(data)
+            let payloads: [Data] = await Task.detached(priority: .userInitiated) {
+                var collected: [Data] = []
+                for dirURL in candidateDirs {
+                    guard let files = try? FileManager.default.contentsOfDirectory(
+                        at: dirURL,
+                        includingPropertiesForKeys: nil,
+                        options: [.skipsHiddenFiles]
+                    ) else { continue }
+                    for fileURL in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                        if allowedExts.contains(fileURL.pathExtension.lowercased()),
+                           let data = try? Data(contentsOf: fileURL),
+                           UIImage(data: data) != nil {
+                            collected.append(data)
+                            if collected.count >= 20 { break }
+                        }
                     }
+                    if !collected.isEmpty { break }
                 }
-                if !payloads.isEmpty { break }
-            }
+                return collected
+            }.value
 
             if payloads.isEmpty {
                 await MainActor.run {
+                    isProcessingPhotos = false
                     simulatorImportAlertMessage =
                         "No readable photos found.\n\nRun in Mac Terminal:\nmkdir -p /tmp/MarineIDPhotos && cp ~/Downloads/MarineID/* /tmp/MarineIDPhotos/\n\nThen tap \"Load Test Photos\" again."
                 }
                 return
             }
-            await handleImportedPhotoPayloads(Array(payloads.prefix(20)))
+            await handleImportedPhotoPayloads(payloads)
         }
     }
     #endif
 
     private func handleImportedPhotoPayloads(_ loadedPayloads: [Data]) async {
+        await MainActor.run { isProcessingPhotos = true }
         if loadedPayloads.count == 1, let singleData = loadedPayloads.first,
            let uiImage = UIImage(data: singleData) {
             let exif = EXIFExtractor.extractMetadata(from: singleData)
@@ -205,6 +230,7 @@ struct CameraIdentifyView: View {
                 capturedPhotoEXIF = exif
                 cameraController.capturedImage = uiImage
                 classifier.scanImage(uiImage) { scanResult in
+                    isProcessingPhotos = false
                     openDetailSheetIfRecognized(for: scanResult, exifMetadata: exif)
                 }
             }
@@ -218,8 +244,11 @@ struct CameraIdentifyView: View {
                 )
             }.value
             await MainActor.run {
+                isProcessingPhotos = false
                 activeDiveRollBatch = DiveRollBatchPresentation(items: batchItems)
             }
+        } else {
+            await MainActor.run { isProcessingPhotos = false }
         }
     }
 

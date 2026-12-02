@@ -175,7 +175,7 @@ private struct DiveRollItemEditorView: View {
 
     @State private var searchQuery = ""
     @State private var isShowingManualPicker = false
-    private let segmentationService = SubjectSegmentationService()
+    private let segmentationService = SubjectSegmentationService.shared
 
     var body: some View {
         NavigationStack {
