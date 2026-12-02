@@ -7,68 +7,74 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000010000000000000001 /* MarineIDApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* MarineIDApp.swift */; };
-		A10000020000000000000001 /* MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineSpecies.swift */; };
-		A10000030000000000000001 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* PersistenceController.swift */; };
-		A10000040000000000000001 /* SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* SpeciesCatalogService.swift */; };
-		A10000050000000000000001 /* VisionClassifierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* VisionClassifierService.swift */; };
-		A10000060000000000000001 /* CameraSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000060000000000000001 /* CameraSessionController.swift */; };
-		A10000070000000000000001 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000070000000000000001 /* LocationService.swift */; };
-		A10000080000000000000001 /* CameraIdentifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000080000000000000001 /* CameraIdentifyView.swift */; };
-		A10000090000000000000001 /* SpeciesDetailSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000090000000000000001 /* SpeciesDetailSheetView.swift */; };
-		A100000A0000000000000001 /* EncyclopediaListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000A0000000000000001 /* EncyclopediaListView.swift */; };
-		A100000B0000000000000001 /* SightingsLogbookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000B0000000000000001 /* SightingsLogbookView.swift */; };
-		A100000C0000000000000001 /* marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* marine_species.json */; };
-		A100000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */; };
-		A100000F0000000000000001 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* ScanEngine.swift */; };
-		A10000100000000000000001 /* SubjectSegmentationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* SubjectSegmentationService.swift */; };
-		A10000110000000000000001 /* SubjectMaskPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000110000000000000001 /* SubjectMaskPhotoView.swift */; };
-		A10000120000000000000001 /* EXIFExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000120000000000000001 /* EXIFExtractor.swift */; };
-		A10000130000000000000001 /* DiveRollScanCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* DiveRollScanCoordinator.swift */; };
-		A10000140000000000000001 /* DiveRollScanSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000140000000000000001 /* DiveRollScanSheetView.swift */; };
-		B10000010000000000000001 /* FieldGuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* FieldGuideCatalogTests.swift */; };
-		B10000020000000000000001 /* MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineSpecies.swift */; };
-		B10000030000000000000001 /* SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* SpeciesCatalogService.swift */; };
-		B10000040000000000000001 /* marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* marine_species.json */; };
-		B10000050000000000000001 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* ScanEngine.swift */; };
-		B10000060000000000000001 /* ScanEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* ScanEngineTests.swift */; };
-		B10000070000000000000001 /* SubjectSegmentationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* SubjectSegmentationService.swift */; };
-		B10000080000000000000001 /* SubjectSegmentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000030000000000000001 /* SubjectSegmentationTests.swift */; };
-		B10000090000000000000001 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* PersistenceController.swift */; };
-		B100000A0000000000000001 /* LogbookSightingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000040000000000000001 /* LogbookSightingTests.swift */; };
-		B100000B0000000000000001 /* EXIFExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000120000000000000001 /* EXIFExtractor.swift */; };
-		B100000C0000000000000001 /* DiveRollScanCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* DiveRollScanCoordinator.swift */; };
-		B100000D0000000000000001 /* DiveRollAndEXIFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000050000000000000001 /* DiveRollAndEXIFTests.swift */; };
+		A10000010000000000000001 /* MarineID/App/MarineIDApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* MarineID/App/MarineIDApp.swift */; };
+		A10000020000000000000001 /* MarineID/Models/MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineID/Models/MarineSpecies.swift */; };
+		A10000030000000000000001 /* MarineID/Services/PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* MarineID/Services/PersistenceController.swift */; };
+		A10000040000000000000001 /* MarineID/Services/SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* MarineID/Services/SpeciesCatalogService.swift */; };
+		A10000050000000000000001 /* MarineID/Services/VisionClassifierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* MarineID/Services/VisionClassifierService.swift */; };
+		A10000060000000000000001 /* MarineID/Services/CameraSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000060000000000000001 /* MarineID/Services/CameraSessionController.swift */; };
+		A10000070000000000000001 /* MarineID/Services/LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000070000000000000001 /* MarineID/Services/LocationService.swift */; };
+		A10000080000000000000001 /* MarineID/Features/Camera/CameraIdentifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000080000000000000001 /* MarineID/Features/Camera/CameraIdentifyView.swift */; };
+		A10000090000000000000001 /* MarineID/Features/Identification/SpeciesDetailSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000090000000000000001 /* MarineID/Features/Identification/SpeciesDetailSheetView.swift */; };
+		A100000A0000000000000001 /* MarineID/Features/Encyclopedia/EncyclopediaListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000A0000000000000001 /* MarineID/Features/Encyclopedia/EncyclopediaListView.swift */; };
+		A100000B0000000000000001 /* MarineID/Features/Logbook/SightingsLogbookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000B0000000000000001 /* MarineID/Features/Logbook/SightingsLogbookView.swift */; };
+		A100000C0000000000000001 /* MarineID/Resources/marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* MarineID/Resources/marine_species.json */; };
+		A100000D0000000000000001 /* MarineID/Resources/MarineSpeciesClassifier.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A200000D0000000000000001 /* MarineID/Resources/MarineSpeciesClassifier.mlmodelc */; };
+		A100000F0000000000000001 /* MarineID/Services/ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* MarineID/Services/ScanEngine.swift */; };
+		A10000100000000000000001 /* MarineID/Services/SubjectSegmentationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* MarineID/Services/SubjectSegmentationService.swift */; };
+		A10000110000000000000001 /* MarineID/Features/Identification/SubjectMaskPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000110000000000000001 /* MarineID/Features/Identification/SubjectMaskPhotoView.swift */; };
+		A10000120000000000000001 /* MarineID/Services/EXIFExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000120000000000000001 /* MarineID/Services/EXIFExtractor.swift */; };
+		A10000130000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift */; };
+		A10000140000000000000001 /* MarineID/Features/Identification/DiveRollScanSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000140000000000000001 /* MarineID/Features/Identification/DiveRollScanSheetView.swift */; };
+		A10000150000000000000001 /* SAM2TinyImageEncoder.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A20000150000000000000001 /* SAM2TinyImageEncoder.mlmodelc */; };
+		A10000160000000000000001 /* SAM2TinyPromptEncoder.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A20000160000000000000001 /* SAM2TinyPromptEncoder.mlmodelc */; };
+		A10000170000000000000001 /* SAM2TinyMaskDecoder.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = A20000170000000000000001 /* SAM2TinyMaskDecoder.mlmodelc */; };
+		B10000010000000000000001 /* MarineIDTests/FieldGuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* MarineIDTests/FieldGuideCatalogTests.swift */; };
+		B10000020000000000000001 /* MarineID/Models/MarineSpecies.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* MarineID/Models/MarineSpecies.swift */; };
+		B10000030000000000000001 /* MarineID/Services/SpeciesCatalogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* MarineID/Services/SpeciesCatalogService.swift */; };
+		B10000040000000000000001 /* MarineID/Resources/marine_species.json in Resources */ = {isa = PBXBuildFile; fileRef = A200000C0000000000000001 /* MarineID/Resources/marine_species.json */; };
+		B10000050000000000000001 /* MarineID/Services/ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F0000000000000001 /* MarineID/Services/ScanEngine.swift */; };
+		B10000060000000000000001 /* MarineIDTests/ScanEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* MarineIDTests/ScanEngineTests.swift */; };
+		B10000070000000000000001 /* MarineID/Services/SubjectSegmentationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* MarineID/Services/SubjectSegmentationService.swift */; };
+		B10000080000000000000001 /* MarineIDTests/SubjectSegmentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000030000000000000001 /* MarineIDTests/SubjectSegmentationTests.swift */; };
+		B10000090000000000000001 /* MarineID/Services/PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* MarineID/Services/PersistenceController.swift */; };
+		B100000A0000000000000001 /* MarineIDTests/LogbookSightingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000040000000000000001 /* MarineIDTests/LogbookSightingTests.swift */; };
+		B100000B0000000000000001 /* MarineID/Services/EXIFExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000120000000000000001 /* MarineID/Services/EXIFExtractor.swift */; };
+		B100000C0000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift */; };
+		B100000D0000000000000001 /* MarineIDTests/DiveRollAndEXIFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000050000000000000001 /* MarineIDTests/DiveRollAndEXIFTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A00000010000000000000001 /* MarineID.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MarineID.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A20000010000000000000001 /* MarineIDApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/App/MarineIDApp.swift; sourceTree = "<group>"; };
-		A20000020000000000000001 /* MarineSpecies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Models/MarineSpecies.swift; sourceTree = "<group>"; };
-		A20000030000000000000001 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/PersistenceController.swift; sourceTree = "<group>"; };
-		A20000040000000000000001 /* SpeciesCatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/SpeciesCatalogService.swift; sourceTree = "<group>"; };
-		A20000050000000000000001 /* VisionClassifierService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/VisionClassifierService.swift; sourceTree = "<group>"; };
-		A20000060000000000000001 /* CameraSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/CameraSessionController.swift; sourceTree = "<group>"; };
-		A20000070000000000000001 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/LocationService.swift; sourceTree = "<group>"; };
-		A20000080000000000000001 /* CameraIdentifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Camera/CameraIdentifyView.swift; sourceTree = "<group>"; };
-		A20000090000000000000001 /* SpeciesDetailSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/SpeciesDetailSheetView.swift; sourceTree = "<group>"; };
-		A200000A0000000000000001 /* EncyclopediaListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Encyclopedia/EncyclopediaListView.swift; sourceTree = "<group>"; };
-		A200000B0000000000000001 /* SightingsLogbookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Logbook/SightingsLogbookView.swift; sourceTree = "<group>"; };
-		A200000C0000000000000001 /* marine_species.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MarineID/Resources/marine_species.json; sourceTree = "<group>"; };
-		A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/MarineSpeciesClassifier.mlmodelc; sourceTree = "<group>"; };
-		A200000E0000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = MarineID/Info.plist; sourceTree = "<group>"; };
-		A200000F0000000000000001 /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/ScanEngine.swift; sourceTree = "<group>"; };
-		A20000100000000000000001 /* SubjectSegmentationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/SubjectSegmentationService.swift; sourceTree = "<group>"; };
-		A20000110000000000000001 /* SubjectMaskPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/SubjectMaskPhotoView.swift; sourceTree = "<group>"; };
-		A20000120000000000000001 /* EXIFExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/EXIFExtractor.swift; sourceTree = "<group>"; };
-		A20000130000000000000001 /* DiveRollScanCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/DiveRollScanCoordinator.swift; sourceTree = "<group>"; };
-		A20000140000000000000001 /* DiveRollScanSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/DiveRollScanSheetView.swift; sourceTree = "<group>"; };
+		A20000010000000000000001 /* MarineID/App/MarineIDApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/App/MarineIDApp.swift; sourceTree = "<group>"; };
+		A20000020000000000000001 /* MarineID/Models/MarineSpecies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Models/MarineSpecies.swift; sourceTree = "<group>"; };
+		A20000030000000000000001 /* MarineID/Services/PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/PersistenceController.swift; sourceTree = "<group>"; };
+		A20000040000000000000001 /* MarineID/Services/SpeciesCatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/SpeciesCatalogService.swift; sourceTree = "<group>"; };
+		A20000050000000000000001 /* MarineID/Services/VisionClassifierService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/VisionClassifierService.swift; sourceTree = "<group>"; };
+		A20000060000000000000001 /* MarineID/Services/CameraSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/CameraSessionController.swift; sourceTree = "<group>"; };
+		A20000070000000000000001 /* MarineID/Services/LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/LocationService.swift; sourceTree = "<group>"; };
+		A20000080000000000000001 /* MarineID/Features/Camera/CameraIdentifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Camera/CameraIdentifyView.swift; sourceTree = "<group>"; };
+		A20000090000000000000001 /* MarineID/Features/Identification/SpeciesDetailSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/SpeciesDetailSheetView.swift; sourceTree = "<group>"; };
+		A200000A0000000000000001 /* MarineID/Features/Encyclopedia/EncyclopediaListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Encyclopedia/EncyclopediaListView.swift; sourceTree = "<group>"; };
+		A200000B0000000000000001 /* MarineID/Features/Logbook/SightingsLogbookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Logbook/SightingsLogbookView.swift; sourceTree = "<group>"; };
+		A200000C0000000000000001 /* MarineID/Resources/marine_species.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MarineID/Resources/marine_species.json; sourceTree = "<group>"; };
+		A200000D0000000000000001 /* MarineID/Resources/MarineSpeciesClassifier.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/MarineSpeciesClassifier.mlmodelc; sourceTree = "<group>"; };
+		A200000E0000000000000001 /* MarineID/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = MarineID/Info.plist; sourceTree = "<group>"; };
+		A200000F0000000000000001 /* MarineID/Services/ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/ScanEngine.swift; sourceTree = "<group>"; };
+		A20000100000000000000001 /* MarineID/Services/SubjectSegmentationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/SubjectSegmentationService.swift; sourceTree = "<group>"; };
+		A20000110000000000000001 /* MarineID/Features/Identification/SubjectMaskPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/SubjectMaskPhotoView.swift; sourceTree = "<group>"; };
+		A20000120000000000000001 /* MarineID/Services/EXIFExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/EXIFExtractor.swift; sourceTree = "<group>"; };
+		A20000130000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Services/DiveRollScanCoordinator.swift; sourceTree = "<group>"; };
+		A20000140000000000000001 /* MarineID/Features/Identification/DiveRollScanSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineID/Features/Identification/DiveRollScanSheetView.swift; sourceTree = "<group>"; };
+		A20000150000000000000001 /* SAM2TinyImageEncoder.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/SAM2TinyImageEncoder.mlmodelc; sourceTree = "<group>"; };
+		A20000160000000000000001 /* SAM2TinyPromptEncoder.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/SAM2TinyPromptEncoder.mlmodelc; sourceTree = "<group>"; };
+		A20000170000000000000001 /* SAM2TinyMaskDecoder.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarineID/Resources/SAM2TinyMaskDecoder.mlmodelc; sourceTree = "<group>"; };
 		B00000010000000000000001 /* MarineIDTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MarineIDTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		B20000010000000000000001 /* FieldGuideCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/FieldGuideCatalogTests.swift; sourceTree = "<group>"; };
-		B20000020000000000000001 /* ScanEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/ScanEngineTests.swift; sourceTree = "<group>"; };
-		B20000030000000000000001 /* SubjectSegmentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/SubjectSegmentationTests.swift; sourceTree = "<group>"; };
-		B20000040000000000000001 /* LogbookSightingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/LogbookSightingTests.swift; sourceTree = "<group>"; };
-		B20000050000000000000001 /* DiveRollAndEXIFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/DiveRollAndEXIFTests.swift; sourceTree = "<group>"; };
+		B20000010000000000000001 /* MarineIDTests/FieldGuideCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/FieldGuideCatalogTests.swift; sourceTree = "<group>"; };
+		B20000020000000000000001 /* MarineIDTests/ScanEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/ScanEngineTests.swift; sourceTree = "<group>"; };
+		B20000030000000000000001 /* MarineIDTests/SubjectSegmentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/SubjectSegmentationTests.swift; sourceTree = "<group>"; };
+		B20000040000000000000001 /* MarineIDTests/LogbookSightingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/LogbookSightingTests.swift; sourceTree = "<group>"; };
+		B20000050000000000000001 /* MarineIDTests/DiveRollAndEXIFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarineIDTests/DiveRollAndEXIFTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -92,31 +98,34 @@
 		A40000010000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A20000010000000000000001 /* MarineIDApp.swift */,
-				A20000020000000000000001 /* MarineSpecies.swift */,
-				A20000030000000000000001 /* PersistenceController.swift */,
-				A20000040000000000000001 /* SpeciesCatalogService.swift */,
-				A20000050000000000000001 /* VisionClassifierService.swift */,
-				A20000060000000000000001 /* CameraSessionController.swift */,
-				A20000070000000000000001 /* LocationService.swift */,
-				A20000080000000000000001 /* CameraIdentifyView.swift */,
-				A20000090000000000000001 /* SpeciesDetailSheetView.swift */,
-				A200000A0000000000000001 /* EncyclopediaListView.swift */,
-				A200000B0000000000000001 /* SightingsLogbookView.swift */,
-				A200000C0000000000000001 /* marine_species.json */,
-				A200000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc */,
-				A200000E0000000000000001 /* Info.plist */,
-				A200000F0000000000000001 /* ScanEngine.swift */,
-				A20000100000000000000001 /* SubjectSegmentationService.swift */,
-				A20000110000000000000001 /* SubjectMaskPhotoView.swift */,
-				A20000120000000000000001 /* EXIFExtractor.swift */,
-				A20000130000000000000001 /* DiveRollScanCoordinator.swift */,
-				A20000140000000000000001 /* DiveRollScanSheetView.swift */,
-				B20000010000000000000001 /* FieldGuideCatalogTests.swift */,
-				B20000020000000000000001 /* ScanEngineTests.swift */,
-				B20000030000000000000001 /* SubjectSegmentationTests.swift */,
-				B20000040000000000000001 /* LogbookSightingTests.swift */,
-				B20000050000000000000001 /* DiveRollAndEXIFTests.swift */,
+				A20000010000000000000001 /* MarineID/App/MarineIDApp.swift */,
+				A20000020000000000000001 /* MarineID/Models/MarineSpecies.swift */,
+				A20000030000000000000001 /* MarineID/Services/PersistenceController.swift */,
+				A20000040000000000000001 /* MarineID/Services/SpeciesCatalogService.swift */,
+				A20000050000000000000001 /* MarineID/Services/VisionClassifierService.swift */,
+				A20000060000000000000001 /* MarineID/Services/CameraSessionController.swift */,
+				A20000070000000000000001 /* MarineID/Services/LocationService.swift */,
+				A20000080000000000000001 /* MarineID/Features/Camera/CameraIdentifyView.swift */,
+				A20000090000000000000001 /* MarineID/Features/Identification/SpeciesDetailSheetView.swift */,
+				A200000A0000000000000001 /* MarineID/Features/Encyclopedia/EncyclopediaListView.swift */,
+				A200000B0000000000000001 /* MarineID/Features/Logbook/SightingsLogbookView.swift */,
+				A200000C0000000000000001 /* MarineID/Resources/marine_species.json */,
+				A200000D0000000000000001 /* MarineID/Resources/MarineSpeciesClassifier.mlmodelc */,
+				A200000E0000000000000001 /* MarineID/Info.plist */,
+				A200000F0000000000000001 /* MarineID/Services/ScanEngine.swift */,
+				A20000100000000000000001 /* MarineID/Services/SubjectSegmentationService.swift */,
+				A20000110000000000000001 /* MarineID/Features/Identification/SubjectMaskPhotoView.swift */,
+				A20000120000000000000001 /* MarineID/Services/EXIFExtractor.swift */,
+				A20000130000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift */,
+				A20000140000000000000001 /* MarineID/Features/Identification/DiveRollScanSheetView.swift */,
+				A20000150000000000000001 /* SAM2TinyImageEncoder.mlmodelc */,
+				A20000160000000000000001 /* SAM2TinyPromptEncoder.mlmodelc */,
+				A20000170000000000000001 /* SAM2TinyMaskDecoder.mlmodelc */,
+				B20000010000000000000001 /* MarineIDTests/FieldGuideCatalogTests.swift */,
+				B20000020000000000000001 /* MarineIDTests/ScanEngineTests.swift */,
+				B20000030000000000000001 /* MarineIDTests/SubjectSegmentationTests.swift */,
+				B20000040000000000000001 /* MarineIDTests/LogbookSightingTests.swift */,
+				B20000050000000000000001 /* MarineIDTests/DiveRollAndEXIFTests.swift */,
 				A40000020000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -201,8 +210,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A100000C0000000000000001 /* marine_species.json in Resources */,
-				A100000D0000000000000001 /* MarineSpeciesClassifier.mlmodelc in Resources */,
+				A100000C0000000000000001 /* MarineID/Resources/marine_species.json in Resources */,
+				A100000D0000000000000001 /* MarineID/Resources/MarineSpeciesClassifier.mlmodelc in Resources */,
+				A10000150000000000000001 /* SAM2TinyImageEncoder.mlmodelc in Resources */,
+				A10000160000000000000001 /* SAM2TinyPromptEncoder.mlmodelc in Resources */,
+				A10000170000000000000001 /* SAM2TinyMaskDecoder.mlmodelc in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -210,7 +222,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10000040000000000000001 /* marine_species.json in Resources */,
+				B10000040000000000000001 /* MarineID/Resources/marine_species.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -221,23 +233,23 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000010000000000000001 /* MarineIDApp.swift in Sources */,
-				A10000020000000000000001 /* MarineSpecies.swift in Sources */,
-				A10000030000000000000001 /* PersistenceController.swift in Sources */,
-				A10000040000000000000001 /* SpeciesCatalogService.swift in Sources */,
-				A10000050000000000000001 /* VisionClassifierService.swift in Sources */,
-				A10000060000000000000001 /* CameraSessionController.swift in Sources */,
-				A10000070000000000000001 /* LocationService.swift in Sources */,
-				A10000080000000000000001 /* CameraIdentifyView.swift in Sources */,
-				A10000090000000000000001 /* SpeciesDetailSheetView.swift in Sources */,
-				A100000A0000000000000001 /* EncyclopediaListView.swift in Sources */,
-				A100000B0000000000000001 /* SightingsLogbookView.swift in Sources */,
-				A100000F0000000000000001 /* ScanEngine.swift in Sources */,
-				A10000100000000000000001 /* SubjectSegmentationService.swift in Sources */,
-				A10000110000000000000001 /* SubjectMaskPhotoView.swift in Sources */,
-				A10000120000000000000001 /* EXIFExtractor.swift in Sources */,
-				A10000130000000000000001 /* DiveRollScanCoordinator.swift in Sources */,
-				A10000140000000000000001 /* DiveRollScanSheetView.swift in Sources */,
+				A10000010000000000000001 /* MarineID/App/MarineIDApp.swift in Sources */,
+				A10000020000000000000001 /* MarineID/Models/MarineSpecies.swift in Sources */,
+				A10000030000000000000001 /* MarineID/Services/PersistenceController.swift in Sources */,
+				A10000040000000000000001 /* MarineID/Services/SpeciesCatalogService.swift in Sources */,
+				A10000050000000000000001 /* MarineID/Services/VisionClassifierService.swift in Sources */,
+				A10000060000000000000001 /* MarineID/Services/CameraSessionController.swift in Sources */,
+				A10000070000000000000001 /* MarineID/Services/LocationService.swift in Sources */,
+				A10000080000000000000001 /* MarineID/Features/Camera/CameraIdentifyView.swift in Sources */,
+				A10000090000000000000001 /* MarineID/Features/Identification/SpeciesDetailSheetView.swift in Sources */,
+				A100000A0000000000000001 /* MarineID/Features/Encyclopedia/EncyclopediaListView.swift in Sources */,
+				A100000B0000000000000001 /* MarineID/Features/Logbook/SightingsLogbookView.swift in Sources */,
+				A100000F0000000000000001 /* MarineID/Services/ScanEngine.swift in Sources */,
+				A10000100000000000000001 /* MarineID/Services/SubjectSegmentationService.swift in Sources */,
+				A10000110000000000000001 /* MarineID/Features/Identification/SubjectMaskPhotoView.swift in Sources */,
+				A10000120000000000000001 /* MarineID/Services/EXIFExtractor.swift in Sources */,
+				A10000130000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift in Sources */,
+				A10000140000000000000001 /* MarineID/Features/Identification/DiveRollScanSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -245,18 +257,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10000010000000000000001 /* FieldGuideCatalogTests.swift in Sources */,
-				B10000020000000000000001 /* MarineSpecies.swift in Sources */,
-				B10000030000000000000001 /* SpeciesCatalogService.swift in Sources */,
-				B10000050000000000000001 /* ScanEngine.swift in Sources */,
-				B10000060000000000000001 /* ScanEngineTests.swift in Sources */,
-				B10000070000000000000001 /* SubjectSegmentationService.swift in Sources */,
-				B10000080000000000000001 /* SubjectSegmentationTests.swift in Sources */,
-				B10000090000000000000001 /* PersistenceController.swift in Sources */,
-				B100000A0000000000000001 /* LogbookSightingTests.swift in Sources */,
-				B100000B0000000000000001 /* EXIFExtractor.swift in Sources */,
-				B100000C0000000000000001 /* DiveRollScanCoordinator.swift in Sources */,
-				B100000D0000000000000001 /* DiveRollAndEXIFTests.swift in Sources */,
+				B10000010000000000000001 /* MarineIDTests/FieldGuideCatalogTests.swift in Sources */,
+				B10000020000000000000001 /* MarineID/Models/MarineSpecies.swift in Sources */,
+				B10000030000000000000001 /* MarineID/Services/SpeciesCatalogService.swift in Sources */,
+				B10000050000000000000001 /* MarineID/Services/ScanEngine.swift in Sources */,
+				B10000060000000000000001 /* MarineIDTests/ScanEngineTests.swift in Sources */,
+				B10000070000000000000001 /* MarineID/Services/SubjectSegmentationService.swift in Sources */,
+				B10000080000000000000001 /* MarineIDTests/SubjectSegmentationTests.swift in Sources */,
+				B10000090000000000000001 /* MarineID/Services/PersistenceController.swift in Sources */,
+				B100000A0000000000000001 /* MarineIDTests/LogbookSightingTests.swift in Sources */,
+				B100000B0000000000000001 /* MarineID/Services/EXIFExtractor.swift in Sources */,
+				B100000C0000000000000001 /* MarineID/Services/DiveRollScanCoordinator.swift in Sources */,
+				B100000D0000000000000001 /* MarineIDTests/DiveRollAndEXIFTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,9 +321,9 @@
 		AA0000030000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarineID/Info.plist;
@@ -335,9 +347,9 @@
 		AA0000040000000000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MarineID/Info.plist;
@@ -361,9 +373,9 @@
 		BB0000010000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				OTHER_SWIFT_FLAGS = "-disable-sandbox";
@@ -377,9 +389,9 @@
 		BB0000020000000000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				OTHER_SWIFT_FLAGS = "-disable-sandbox";

@@ -405,6 +405,11 @@ final class SubjectSegmentationService {
     // MARK: - Step 2: Lightweight Prompt Decoder (.autoSaliency, .point, .box)
 
     private func decodePromptMask(prompt: SegmentationPrompt, encoding: CachedImageEncoding) -> [Bool] {
+        if let sam2Features = encoding.sam2EncodedFeatures,
+           let sam2Mask = decodeSAM2PromptMask(prompt: prompt, encoding: encoding, imageFeatures: sam2Features) {
+            return sam2Mask
+        }
+
         let gw = encoding.gridWidth
         let gh = encoding.gridHeight
 
@@ -548,6 +553,108 @@ final class SubjectSegmentationService {
         }
     }
 
+    // MARK: - Step 2B: CoreML SAM 2 Tiny Prompt Encoder + Mask Decoder
+
+    private func decodeSAM2PromptMask(
+        prompt: SegmentationPrompt,
+        encoding: CachedImageEncoding,
+        imageFeatures: MLFeatureProvider
+    ) -> [Bool]? {
+        guard let promptEncoder = sam2PromptEncoderModel,
+              let maskDecoder = sam2MaskDecoderModel,
+              let imageEmbedding = imageFeatures.featureValue(for: "image_embedding")?.multiArrayValue,
+              let featsS0 = imageFeatures.featureValue(for: "feats_s0")?.multiArrayValue,
+              let featsS1 = imageFeatures.featureValue(for: "feats_s1")?.multiArrayValue else {
+            return nil
+        }
+
+        // Build 2-token prompt in 1024x1024 SAM 2 pixel space
+        let pts: [(Double, Double)]
+        let lbls: [Double]
+        switch prompt {
+        case .point(let p):
+            let cp = p.clamped
+            pts = [(cp.x * 1024.0, cp.y * 1024.0), (0.0, 0.0)]
+            lbls = [1.0, -1.0] // foreground point + SAM2 padding token
+        case .box(let b):
+            pts = [(b.minX * 1024.0, b.minY * 1024.0), (b.maxX * 1024.0, b.maxY * 1024.0)]
+            lbls = [2.0, 3.0] // top-left corner, bottom-right corner
+        case .autoSaliency:
+            if let vbox = encoding.visionSalientRect {
+                pts = [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)]
+                lbls = [2.0, 3.0]
+            } else {
+                pts = [(512.0, 512.0), (0.0, 0.0)]
+                lbls = [1.0, -1.0]
+            }
+        }
+
+        guard let pointsArray = try? MLMultiArray(shape: [1, 2, 2], dataType: .float16),
+              let labelsArray = try? MLMultiArray(shape: [1, 2], dataType: .float16) else {
+            return nil
+        }
+        pointsArray[[0, 0, 0] as [NSNumber]] = NSNumber(value: pts[0].0)
+        pointsArray[[0, 0, 1] as [NSNumber]] = NSNumber(value: pts[0].1)
+        pointsArray[[0, 1, 0] as [NSNumber]] = NSNumber(value: pts[1].0)
+        pointsArray[[0, 1, 1] as [NSNumber]] = NSNumber(value: pts[1].1)
+        labelsArray[[0, 0] as [NSNumber]] = NSNumber(value: lbls[0])
+        labelsArray[[0, 1] as [NSNumber]] = NSNumber(value: lbls[1])
+
+        guard let promptInput = try? MLDictionaryFeatureProvider(dictionary: [
+            "points": MLFeatureValue(multiArray: pointsArray),
+            "labels": MLFeatureValue(multiArray: labelsArray)
+        ]),
+        let promptOut = try? promptEncoder.prediction(from: promptInput),
+        let sparseEmb = promptOut.featureValue(for: "sparse_embeddings")?.multiArrayValue,
+        let denseEmb = promptOut.featureValue(for: "dense_embeddings")?.multiArrayValue else {
+            return nil
+        }
+
+        guard let decoderInput = try? MLDictionaryFeatureProvider(dictionary: [
+            "image_embedding": MLFeatureValue(multiArray: imageEmbedding),
+            "sparse_embedding": MLFeatureValue(multiArray: sparseEmb),
+            "dense_embedding": MLFeatureValue(multiArray: denseEmb),
+            "feats_s0": MLFeatureValue(multiArray: featsS0),
+            "feats_s1": MLFeatureValue(multiArray: featsS1)
+        ]),
+        let decoderOut = try? maskDecoder.prediction(from: decoderInput),
+        let lowResMasks = decoderOut.featureValue(for: "low_res_masks")?.multiArrayValue,
+        let scores = decoderOut.featureValue(for: "scores")?.multiArrayValue else {
+            return nil
+        }
+
+        // Select best-scoring mask among the 3 SAM 2 output masks
+        var bestK = 0
+        var bestScore = -Double.infinity
+        for k in 0..<3 {
+            let s = scores[[0, k] as [NSNumber]].doubleValue
+            if s > bestScore {
+                bestScore = s
+                bestK = k
+            }
+        }
+
+        // Map 256x256 SAM2 logits (> 0.0) onto our 64x64 grid
+        let gw = encoding.gridWidth
+        let gh = encoding.gridHeight
+        var grid = [Bool](repeating: false, count: gw * gh)
+        var activeCount = 0
+
+        for y in 0..<gh {
+            let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
+            for x in 0..<gw {
+                let sx = min(255, Int((Double(x) + 0.5) / Double(gw) * 256.0))
+                let logit = lowResMasks[[0, bestK, sy, sx] as [NSNumber]].doubleValue
+                if logit > 0.0 {
+                    grid[y * gw + x] = true
+                    activeCount += 1
+                }
+            }
+        }
+
+        return activeCount > 0 ? grid : nil
+    }
+
     // MARK: - Step 3: Bounding Box & Glowing Contour Extraction
 
     private func computeTightBoundingBox(
@@ -623,7 +730,7 @@ final class SubjectSegmentationService {
         let centerX = tightBox.midX
         let centerY = tightBox.midY
         let maxRadius = max(tightBox.width, tightBox.height) * 0.75
-        let numRays = 16
+        let numRays = 36
 
         var contour: [NormalizedPoint] = []
         contour.reserveCapacity(numRays)
