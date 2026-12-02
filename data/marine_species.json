@@ -1041,6 +1041,49 @@
         "#1A1A1A"
       ],
       "heroSymbol": "fish.fill"
+    },
+    {
+      "id": "dendronephthya_hemprichi",
+      "inatTaxonId": 124570,
+      "rank": "species",
+      "tier": "tier1",
+      "commonName": "Carnation Soft Coral",
+      "chineseName": "棘穗软珊瑚 (软珊瑚)",
+      "scientificName": "Dendronephthya hemprichi",
+      "category": "Corals",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Cnidaria",
+        "className": "Anthozoa",
+        "order": "Alcyonacea",
+        "family": "Nephtheidae",
+        "genus": "Dendronephthya",
+        "species": "D. hemprichi"
+      },
+      "iucnStatus": "DD",
+      "depthRangeMeters": "5 - 45m",
+      "maxSizeCm": 100.0,
+      "habitat": "Current-swept coral reef walls, overhangs, and drop-offs across the Indo-Pacific.",
+      "description": "Vibrant branching soft coral with translucent pinkish-orange, purple, or white polyps supported by calcareous spicules rather than a rigid skeleton.",
+      "identificationMarkers": [
+        "Bushy, tree-like soft colonies in pink, purple, orange, or peach",
+        "Translucent main trunk and branches studded with tiny sharp sclerite spicules",
+        "Clusters of colorful polyps blooming in moderate to strong reef currents"
+      ],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Red Sea",
+        "Coral Triangle",
+        "South China Sea"
+      ],
+      "colorPalette": [
+        "#E07A9A",
+        "#F4B6C2",
+        "#4A2545"
+      ],
+      "heroSymbol": "sparkles"
     }
   ],
   "families": [
