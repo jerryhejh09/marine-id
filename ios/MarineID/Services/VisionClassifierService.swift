@@ -99,6 +99,18 @@ final class VisionClassifierService: ObservableObject {
             guard let self = self else { return }
             let start = CFAbsoluteTimeGetCurrent()
             let mask = try? self.segmentationService.segment(image: image, prompt: prompt)
+            if prompt == .autoSaliency, let mask, !mask.hasProminentSubject {
+                let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
+                let skippedScan = ScanResult(
+                    outcome: .unrecognized(reason: .belowConfidenceThreshold(topMarineConfidence: 0.0)),
+                    rawTopCandidates: [],
+                    negativeAnchorProbability: 0.0,
+                    leadingNegativeAnchorId: nil,
+                    inferenceTimeMs: elapsedMs
+                )
+                self.publishScanAndMask(skippedScan, mask: mask, completion: completion)
+                return
+            }
             let targetCGImage = mask?.croppedCGImage ?? image.cgImage
 
             guard let cgImage = targetCGImage else {

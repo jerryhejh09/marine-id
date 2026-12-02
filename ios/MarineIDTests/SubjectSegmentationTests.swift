@@ -9,6 +9,7 @@ struct SubjectSegmentationTests {
         try testPaddedBoundingBoxCalculationAndEdgeClamping()
         try testAutoSaliencyProducesContourAndUnmaskedPaddedCrop()
         try testCachedImageEncodingAndMultiSpeciesPointAndBoxReSegmentation()
+        try testDiffuseSceneFlagsNoProminentSubjectUntilUserBoxSelect()
         print("✅ All SubjectSegmentationTests passed")
     }
 
@@ -122,6 +123,50 @@ struct SubjectSegmentationTests {
         try expectEqual(boxMask.usedCachedImageEncoding, true, "Box prompt reuses cached image encoding")
         try expectEqual(segmentationService.imageEncoderRunCount, 1, "Encoder run count stays 1 after box prompt")
         try expectTrue(boxMask.tightBoundingBox.x >= 0.55 && boxMask.tightBoundingBox.y >= 0.55, "Box prompt constrains tightBoundingBox within prompt rectangle")
+    }
+
+    static func testDiffuseSceneFlagsNoProminentSubjectUntilUserBoxSelect() throws {
+        // Diffuse coral-reef scene: blue perimeter border + >85% interior textured reef (>75% flood-fill)
+        let width = 128
+        let height = 128
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        var pixels = [UInt8](repeating: 255, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let idx = (y * width + x) * 4
+                let isBorder = x < 3 || x >= width - 3 || y < 3 || y >= height - 3
+                if isBorder {
+                    pixels[idx] = 10
+                    pixels[idx + 1] = 85
+                    pixels[idx + 2] = 145
+                } else {
+                    pixels[idx] = 175
+                    pixels[idx + 1] = 135
+                    pixels[idx + 2] = 95
+                }
+            }
+        }
+        guard let ctx = CGContext(
+            data: &pixels,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ), let cgImage = ctx.makeImage() else {
+            throw TestError("Failed to synthesize diffuse test CGImage")
+        }
+
+        let service = SubjectSegmentationService(useSAM2CoreML: false)
+        let autoMask = try service.segment(cgImage: cgImage, prompt: .autoSaliency)
+        try expectTrue(!autoMask.hasProminentSubject, "Diffuse scene covering >75% should set hasProminentSubject = false")
+
+        let boxMask = try service.segment(
+            cgImage: cgImage,
+            prompt: .box(NormalizedRect(x: 0.25, y: 0.25, width: 0.50, height: 0.50))
+        )
+        try expectTrue(boxMask.hasProminentSubject, "Explicit user box prompt should always set hasProminentSubject = true")
     }
 
     private static func makeMultiSpeciesImage(

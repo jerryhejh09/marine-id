@@ -103,6 +103,7 @@ struct SubjectMask: Identifiable, Equatable {
     let confidence: Double
     let usedCachedImageEncoding: Bool
     let backend: SegmentationBackend
+    let hasProminentSubject: Bool
 
     init(
         id: UUID = UUID(),
@@ -113,7 +114,8 @@ struct SubjectMask: Identifiable, Equatable {
         croppedCGImage: CGImage,
         confidence: Double = 0.92,
         usedCachedImageEncoding: Bool,
-        backend: SegmentationBackend
+        backend: SegmentationBackend,
+        hasProminentSubject: Bool = true
     ) {
         self.id = id
         self.prompt = prompt
@@ -124,6 +126,7 @@ struct SubjectMask: Identifiable, Equatable {
         self.confidence = confidence
         self.usedCachedImageEncoding = usedCachedImageEncoding
         self.backend = backend
+        self.hasProminentSubject = hasProminentSubject
     }
 
     #if canImport(UIKit)
@@ -268,7 +271,7 @@ final class SubjectSegmentationService {
         }
 
         let (encoding, usedCache) = try obtainOrEncodeImageFeatures(for: cgImage)
-        let activeMaskGrid = decodePromptMask(prompt: prompt, encoding: encoding)
+        let (activeMaskGrid, hasProminentSubject) = decodePromptMask(prompt: prompt, encoding: encoding)
         let tightBox = computeTightBoundingBox(maskGrid: activeMaskGrid, encoding: encoding, fallbackPrompt: prompt)
         let paddedBox = tightBox.padded(by: contextMarginFraction)
         let contour = traceContourPolygon(maskGrid: activeMaskGrid, tightBox: tightBox, encoding: encoding)
@@ -284,7 +287,8 @@ final class SubjectSegmentationService {
             croppedCGImage: croppedCG,
             confidence: 0.94,
             usedCachedImageEncoding: usedCache,
-            backend: encoding.backend
+            backend: encoding.backend,
+            hasProminentSubject: hasProminentSubject
         )
     }
 
@@ -426,10 +430,10 @@ final class SubjectSegmentationService {
 
     // MARK: - Step 2: Lightweight Prompt Decoder (.autoSaliency, .point, .box)
 
-    private func decodePromptMask(prompt: SegmentationPrompt, encoding: CachedImageEncoding) -> [Bool] {
+    private func decodePromptMask(prompt: SegmentationPrompt, encoding: CachedImageEncoding) -> ([Bool], Bool) {
         if let sam2Features = encoding.sam2EncodedFeatures,
-           let sam2Mask = decodeSAM2PromptMask(prompt: prompt, encoding: encoding, imageFeatures: sam2Features) {
-            return sam2Mask
+           let sam2Result = decodeSAM2PromptMask(prompt: prompt, encoding: encoding, imageFeatures: sam2Features) {
+            return sam2Result
         }
 
         let gw = encoding.gridWidth
@@ -475,7 +479,7 @@ final class SubjectSegmentationService {
                     }
                 }
             }
-            return mask
+            return (mask, true)
 
         case .box(let rawBox):
             let minGX = min(gw - 1, max(0, Int(floor(rawBox.minX * Double(gw)))))
@@ -504,7 +508,7 @@ final class SubjectSegmentationService {
                     }
                 }
             }
-            return mask
+            return (mask, true)
 
         case .autoSaliency:
             let saliencyFloor = 0.03
@@ -560,8 +564,9 @@ final class SubjectSegmentationService {
                 for idx in bestComponent {
                     mask[idx] = true
                 }
+                return (mask, true)
             } else {
-                // Fallback central saliency window [0.20 .. 0.80]
+                // Diffuse scene with no clear foreground subject: return central window but flag no prominent subject
                 let minX = Int(Double(gw) * 0.20)
                 let maxX = Int(Double(gw) * 0.80)
                 let minY = Int(Double(gh) * 0.20)
@@ -571,8 +576,9 @@ final class SubjectSegmentationService {
                         mask[y * gw + x] = true
                     }
                 }
+                let isDiffuseFullFrame = bestComponent.count > maxFloodCells
+                return (mask, !isDiffuseFullFrame)
             }
-            return mask
         }
     }
 
@@ -582,7 +588,7 @@ final class SubjectSegmentationService {
         prompt: SegmentationPrompt,
         encoding: CachedImageEncoding,
         imageFeatures: MLFeatureProvider
-    ) -> [Bool]? {
+    ) -> ([Bool], Bool)? {
         guard let promptEncoder = sam2PromptEncoderModel,
               let maskDecoder = sam2MaskDecoderModel,
               let imageEmbedding = imageFeatures.featureValue(for: "image_embedding")?.multiArrayValue,
@@ -691,9 +697,23 @@ final class SubjectSegmentationService {
         guard !candidates.isEmpty else { return nil }
 
         let healthy = candidates.filter { $0.activeFraction >= 0.01 && $0.activeFraction <= 0.78 && $0.score >= 0.15 }
-        let chosen = healthy.max(by: { $0.score < $1.score })
-            ?? candidates.max(by: { $0.score < $1.score })
-        return chosen?.grid
+        if let chosen = healthy.max(by: { $0.score < $1.score }) {
+            let isProminent: Bool
+            switch prompt {
+            case .point, .box:
+                isProminent = true
+            case .autoSaliency:
+                let hasLocalizedVisionBox = encoding.visionSalientRect.map { ($0.width * $0.height) <= 0.70 } ?? false
+                isProminent = hasLocalizedVisionBox || (chosen.score >= 0.45 && chosen.activeFraction <= 0.65)
+            }
+            return (chosen.grid, isProminent)
+        }
+
+        if let fallback = candidates.max(by: { $0.score < $1.score }) {
+            let isProminent = (prompt != .autoSaliency)
+            return (fallback.grid, isProminent)
+        }
+        return nil
     }
 
     // MARK: - Step 3: Bounding Box & Glowing Contour Extraction
