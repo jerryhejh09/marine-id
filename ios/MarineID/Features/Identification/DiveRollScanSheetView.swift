@@ -10,7 +10,6 @@ struct DiveRollScanSheetView: View {
     @ObservedObject private var catalog = SpeciesCatalogService.shared
 
     @State private var sharedDiveSiteName: String = ""
-    @State private var sharedDepthMeters: Double = 12.0
     @State private var editingItemIndex: Int?
     @State private var isSaving = false
 
@@ -23,17 +22,6 @@ struct DiveRollScanSheetView: View {
             List {
                 Section("Shared Dive Metadata") {
                     TextField("Dive Site / Reef Name (e.g. Blue Corner, Palau)", text: $sharedDiveSiteName)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("Shared Depth")
-                            Spacer()
-                            Text(String(format: "%.1f m", sharedDepthMeters))
-                                .monospacedDigit()
-                                .foregroundColor(.blue)
-                        }
-                        Slider(value: $sharedDepthMeters, in: 0...60, step: 0.5)
-                    }
                 }
 
                 Section("Dive Roll Queue (\(items.count) Photos)") {
@@ -170,7 +158,7 @@ struct DiveRollScanSheetView: View {
         _ = DiveRollScanCoordinator.saveSelectedItems(
             items,
             sharedDiveSiteName: sharedDiveSiteName,
-            sharedDepthMeters: sharedDepthMeters,
+            sharedDepthMeters: 0.0,
             fallbackLatitude: coord?.latitude,
             fallbackLongitude: coord?.longitude,
             persistence: persistence

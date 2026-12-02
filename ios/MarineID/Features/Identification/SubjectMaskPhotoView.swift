@@ -78,8 +78,8 @@ struct SubjectMaskPhotoView: View {
                     }
                 }
                 .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .local)
                         .onChanged { value in
                             if dragStart == nil {
                                 dragStart = value.startLocation
