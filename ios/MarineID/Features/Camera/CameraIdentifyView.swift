@@ -1,6 +1,7 @@
 import AVFoundation
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Live AVFoundation Camera Preview Wrapper
 
@@ -55,6 +56,8 @@ struct CameraIdentifyView: View {
     @ObservedObject private var catalog = SpeciesCatalogService.shared
 
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
+    @State private var isShowingFileImporter = false
+    @State private var simulatorImportAlertMessage: String?
     @State private var capturedPhotoEXIF: PhotoEXIFMetadata?
     @State private var activeSheetSelection: ScanSheetSelection?
     @State private var activeDiveRollBatch: DiveRollBatchPresentation?
@@ -101,36 +104,28 @@ struct CameraIdentifyView: View {
                             loadedPayloads.append(data)
                         }
                     }
-
-                    if loadedPayloads.count == 1, let singleData = loadedPayloads.first,
-                       let uiImage = UIImage(data: singleData) {
-                        let exif = EXIFExtractor.extractMetadata(from: singleData)
-                        await MainActor.run {
-                            capturedPhotoEXIF = exif
-                            cameraController.capturedImage = uiImage
-                            classifier.scanImage(uiImage) { scanResult in
-                                openDetailSheetIfRecognized(for: scanResult, exifMetadata: exif)
-                            }
-                            selectedPhotoItems = []
-                        }
-                    } else if loadedPayloads.count > 1 {
-                        let engine = classifier.scanEngine
-                        let batchItems = await Task.detached(priority: .userInitiated) {
-                            DiveRollScanCoordinator.processBatch(
-                                photoDataItems: loadedPayloads,
-                                catalog: catalog,
-                                scanEngine: engine
-                            )
-                        }.value
-                        await MainActor.run {
-                            activeDiveRollBatch = DiveRollBatchPresentation(items: batchItems)
-                            selectedPhotoItems = []
-                        }
-                    } else {
-                        await MainActor.run {
-                            selectedPhotoItems = []
+                    await handleImportedPhotoPayloads(loadedPayloads)
+                    await MainActor.run {
+                        selectedPhotoItems = []
+                    }
+                }
+            }
+            .fileImporter(
+                isPresented: $isShowingFileImporter,
+                allowedContentTypes: [.image],
+                allowsMultipleSelection: true
+            ) { result in
+                guard case .success(let urls) = result, !urls.isEmpty else { return }
+                Task {
+                    var loadedPayloads: [Data] = []
+                    for url in urls {
+                        let didAccess = url.startAccessingSecurityScopedResource()
+                        defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
+                        if let data = try? Data(contentsOf: url) {
+                            loadedPayloads.append(data)
                         }
                     }
+                    await handleImportedPhotoPayloads(loadedPayloads)
                 }
             }
             .sheet(item: $activeSheetSelection) { selection in
@@ -147,6 +142,83 @@ struct CameraIdentifyView: View {
             }
             .sheet(item: $activeDiveRollBatch) { batch in
                 DiveRollScanSheetView(items: batch.items)
+            }
+            .alert(
+                "Simulator Photo Folder",
+                isPresented: Binding(
+                    get: { simulatorImportAlertMessage != nil },
+                    set: { if !$0 { simulatorImportAlertMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) { simulatorImportAlertMessage = nil }
+            } message: {
+                Text(simulatorImportAlertMessage ?? "")
+            }
+        }
+    }
+
+    #if targetEnvironment(simulator)
+    private func loadSimulatorMacTestPhotos() {
+        Task {
+            let allowedExts: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp"]
+            let docsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            let candidateDirs: [URL] = [
+                URL(fileURLWithPath: "/tmp/MarineIDPhotos", isDirectory: true),
+                docsURL?.appendingPathComponent("ImportedPhotos", isDirectory: true),
+                URL(fileURLWithPath: "/Users/kevinhe/Downloads/MarineID", isDirectory: true),
+            ].compactMap { $0 }
+
+            var payloads: [Data] = []
+            for dirURL in candidateDirs {
+                guard let files = try? FileManager.default.contentsOfDirectory(
+                    at: dirURL,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                ) else { continue }
+                for fileURL in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                    if allowedExts.contains(fileURL.pathExtension.lowercased()),
+                       let data = try? Data(contentsOf: fileURL),
+                       UIImage(data: data) != nil {
+                        payloads.append(data)
+                    }
+                }
+                if !payloads.isEmpty { break }
+            }
+
+            if payloads.isEmpty {
+                await MainActor.run {
+                    simulatorImportAlertMessage =
+                        "No readable photos found.\n\nRun in Mac Terminal:\nmkdir -p /tmp/MarineIDPhotos && cp ~/Downloads/MarineID/* /tmp/MarineIDPhotos/\n\nThen tap \"Load Test Photos\" again."
+                }
+                return
+            }
+            await handleImportedPhotoPayloads(Array(payloads.prefix(20)))
+        }
+    }
+    #endif
+
+    private func handleImportedPhotoPayloads(_ loadedPayloads: [Data]) async {
+        if loadedPayloads.count == 1, let singleData = loadedPayloads.first,
+           let uiImage = UIImage(data: singleData) {
+            let exif = EXIFExtractor.extractMetadata(from: singleData)
+            await MainActor.run {
+                capturedPhotoEXIF = exif
+                cameraController.capturedImage = uiImage
+                classifier.scanImage(uiImage) { scanResult in
+                    openDetailSheetIfRecognized(for: scanResult, exifMetadata: exif)
+                }
+            }
+        } else if loadedPayloads.count > 1 {
+            let engine = classifier.scanEngine
+            let batchItems = await Task.detached(priority: .userInitiated) {
+                DiveRollScanCoordinator.processBatch(
+                    photoDataItems: loadedPayloads,
+                    catalog: catalog,
+                    scanEngine: engine
+                )
+            }.value
+            await MainActor.run {
+                activeDiveRollBatch = DiveRollBatchPresentation(items: batchItems)
             }
         }
     }
@@ -271,6 +343,26 @@ struct CameraIdentifyView: View {
     private var simulatorSpecimenSelectorStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                #if targetEnvironment(simulator)
+                Button {
+                    loadSimulatorMacTestPhotos()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder.badge.plus")
+                            .font(.caption2.weight(.bold))
+                            .foregroundColor(.green)
+                        Text("Load Test Photos")
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(Color.green.opacity(0.25), in: Capsule())
+                    .overlay(Capsule().stroke(Color.green.opacity(0.75), lineWidth: 1))
+                    .foregroundColor(.white)
+                }
+                #endif
+
                 scenarioPill(
                     scenario: .multiSpeciesReef,
                     tint: .cyan,
@@ -660,7 +752,7 @@ struct CameraIdentifyView: View {
     private var bottomCameraControlBar: some View {
         let isRecognized = classifier.latestScan?.isRecognizedMarineOrganism ?? false
 
-        return HStack(spacing: 36) {
+        return HStack(spacing: 18) {
             // Multi-Photo Library Picker (Single Photo -> Subject Mask + EXIF, Multi-Photo -> Dive Roll Scan)
             PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: 20, matching: .images) {
                 VStack(spacing: 4) {
@@ -670,7 +762,22 @@ struct CameraIdentifyView: View {
                         .font(.caption2.weight(.medium))
                 }
                 .foregroundColor(.white)
-                .frame(width: 64, height: 56)
+                .frame(width: 56, height: 56)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+
+            // Files Picker (Direct Mac/iCloud/On-Device File Import)
+            Button {
+                isShowingFileImporter = true
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "folder.fill")
+                        .font(.title3.weight(.semibold))
+                    Text("Files")
+                        .font(.caption2.weight(.medium))
+                }
+                .foregroundColor(.white)
+                .frame(width: 56, height: 56)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
 
