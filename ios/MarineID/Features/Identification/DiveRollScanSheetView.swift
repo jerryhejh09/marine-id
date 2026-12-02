@@ -95,53 +95,52 @@ struct DiveRollScanSheetView: View {
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            Button {
-                editingItemIndex = index
-            } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    if let taxon = item.selectedTaxon {
-                        HStack(spacing: 6) {
-                            Text(taxon.commonName)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundColor(.primary)
-                                .lineLimit(1)
-                            Text(String(format: "%.0f%%", item.selectedConfidence * 100.0))
-                                .font(.caption2.weight(.bold).monospacedDigit())
-                                .foregroundColor(.teal)
-                        }
-                        Text("\(taxon.rank.displayName) • \(item.identificationSource.displayLabel)")
+            VStack(alignment: .leading, spacing: 3) {
+                if let taxon = item.selectedTaxon {
+                    HStack(spacing: 6) {
+                        Text(taxon.commonName)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(.primary)
+                            .lineLimit(1)
+                        Text(String(format: "%.0f%%", item.selectedConfidence * 100.0))
+                            .font(.caption2.weight(.bold).monospacedDigit())
+                            .foregroundColor(.teal)
+                    }
+                    Text("\(taxon.rank.displayName) • \(item.identificationSource.displayLabel)")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("Unrecognized — Tap to Refine Mask")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(.orange)
+                    Text("Tap to drag Subject Mask or override Taxon")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+
+                HStack(spacing: 8) {
+                    if let captureDate = item.exifMetadata.captureDate {
+                        Label(captureDate.formatted(date: .abbreviated, time: .shortened), systemImage: "clock.fill")
                             .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.blue)
                     } else {
-                        Text("Unrecognized — Tap to Refine Mask")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.orange)
-                        Text("Tap to drag Subject Mask or override Taxon")
+                        Text("No EXIF Time")
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
 
-                    HStack(spacing: 8) {
-                        if let captureDate = item.exifMetadata.captureDate {
-                            Label(captureDate.formatted(date: .abbreviated, time: .shortened), systemImage: "clock.fill")
-                                .font(.caption2)
-                                .foregroundColor(.blue)
-                        } else {
-                            Text("No EXIF Time")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                        }
-
-                        if let coords = item.exifMetadata.formattedCoordinates {
-                            Label(coords, systemImage: "location.fill")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundColor(.teal)
-                                .lineLimit(1)
-                        }
+                    if let coords = item.exifMetadata.formattedCoordinates {
+                        Label(coords, systemImage: "location.fill")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundColor(.teal)
+                            .lineLimit(1)
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                editingItemIndex = index
+            }
 
             Spacer()
 

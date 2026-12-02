@@ -1,5 +1,59 @@
 import SwiftUI
 
+private final class LogbookThumbnailCache {
+    static let shared = LogbookThumbnailCache()
+    private let cache = NSCache<NSString, UIImage>()
+
+    func image(forKey key: String) -> UIImage? {
+        cache.object(forKey: key as NSString)
+    }
+
+    func setImage(_ image: UIImage, forKey key: String) {
+        cache.setObject(image, forKey: key as NSString)
+    }
+}
+
+private struct SightingThumbnailView: View {
+    let fileName: String?
+    @State private var thumbnail: UIImage?
+
+    var body: some View {
+        Group {
+            if let thumbnail = thumbnail {
+                Image(uiImage: thumbnail)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.blue.opacity(0.16))
+                    .overlay(Image(systemName: "fish.fill").foregroundColor(.blue))
+            }
+        }
+        .frame(width: 64, height: 64)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .task(id: fileName) {
+            guard let name = fileName else {
+                thumbnail = nil
+                return
+            }
+            if let cached = LogbookThumbnailCache.shared.image(forKey: name) {
+                thumbnail = cached
+                return
+            }
+            let loaded = await Task.detached(priority: .utility) { () -> UIImage? in
+                guard let full = PersistenceController.shared.loadSightingPhoto(named: name) else {
+                    return nil
+                }
+                return full.preparingThumbnail(of: CGSize(width: 128, height: 128)) ?? full
+            }.value
+            if let img = loaded {
+                LogbookThumbnailCache.shared.setImage(img, forKey: name)
+                thumbnail = img
+            }
+        }
+    }
+}
+
 struct SightingsLogbookView: View {
     @ObservedObject private var persistence = PersistenceController.shared
     @ObservedObject private var catalog = SpeciesCatalogService.shared
@@ -38,12 +92,11 @@ struct SightingsLogbookView: View {
                 } else {
                     Section("Chronological Dive Log") {
                         ForEach(persistence.sightings) { record in
-                            Button {
-                                selectedRecordForDetail = record
-                            } label: {
-                                sightingRow(record)
-                            }
-                            .buttonStyle(.plain)
+                            sightingRow(record)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    selectedRecordForDetail = record
+                                }
                         }
                         .onDelete { offsets in
                             offsets.map { persistence.sightings[$0] }.forEach(persistence.deleteSighting)
@@ -118,18 +171,7 @@ struct SightingsLogbookView: View {
 
     private func sightingRow(_ record: SightingRecordMO) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            if let uiImage = persistence.loadSightingPhoto(named: record.thumbnailFileName ?? record.fullPhotoFileName) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            } else {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.blue.opacity(0.2))
-                    .frame(width: 64, height: 64)
-                    .overlay(Image(systemName: "fish.fill").foregroundColor(.blue))
-            }
+            SightingThumbnailView(fileName: record.thumbnailFileName ?? record.fullPhotoFileName)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -159,9 +201,11 @@ struct SightingsLogbookView: View {
                 }
 
                 HStack(spacing: 8) {
-                    Label(String(format: "%.1fm", record.depthMeters), systemImage: "arrow.down.to.line")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundColor(.blue)
+                    if record.depthMeters > 0 {
+                        Label(String(format: "%.1fm", record.depthMeters), systemImage: "arrow.down.to.line")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(.blue)
+                    }
 
                     Label(record.identificationSource.displayLabel, systemImage: record.identificationSource.badgeIcon)
                         .font(.caption2.weight(.medium))
