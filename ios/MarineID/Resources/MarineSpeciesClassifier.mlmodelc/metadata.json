@@ -1,10 +1,82 @@
 [
   {
     "metadataOutputVersion" : "3.0",
-    "userDefinedMetadata" : {
-      "input_resolution" : "224x224",
-      "taxonomy_source" : "iNaturalist Marine Subset"
+    "shortDescription" : "Marine ID BioCLIP ViT-B\/16 Classifier (30 Marine Taxa + Negative Anchors)",
+    "outputSchema" : [
+      {
+        "isOptional" : "0",
+        "formattedType" : "String",
+        "type" : "String",
+        "name" : "classLabel",
+        "shortDescription" : ""
+      },
+      {
+        "isOptional" : "0",
+        "keyType" : "String",
+        "formattedType" : "Dictionary (String → Double)",
+        "type" : "Dictionary",
+        "name" : "classLabel_probs",
+        "shortDescription" : ""
+      }
+    ],
+    "storagePrecision" : "Mixed (Float16, Int8)",
+    "modelParameters" : [
+
+    ],
+    "author" : "Marine ID Project",
+    "specificationVersion" : 7,
+    "license" : "MIT \/ CC-BY-4.0",
+    "mlProgramOperationTypeHistogram" : {
+      "Concat" : 1,
+      "Ios16.cast" : 2,
+      "Ios16.mul" : 15,
+      "Ios16.layerNorm" : 26,
+      "SliceByIndex" : 1,
+      "Ios16.constexprAffineDequantize" : 77,
+      "Ios16.sub" : 1,
+      "Transpose" : 49,
+      "Ios16.linear" : 74,
+      "Ios16.add" : 25,
+      "Ios16.conv" : 1,
+      "Ios16.matmul" : 24,
+      "Ios16.softmax" : 13,
+      "Ios16.gelu" : 12,
+      "Ios16.reduceL2Norm" : 1,
+      "Ios16.maximum" : 1,
+      "Tile" : 1,
+      "Ios16.reshape" : 49,
+      "Ios16.realDiv" : 1
     },
+    "computePrecision" : "Mixed (Float16, Float32, Float64, Int32)",
+    "stateSchema" : [
+
+    ],
+    "isUpdatable" : "0",
+    "availability" : {
+      "macOS" : "13.0",
+      "tvOS" : "16.0",
+      "visionOS" : "1.0",
+      "watchOS" : "9.0",
+      "iOS" : "16.0",
+      "macCatalyst" : "16.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "inputSchema" : [
+      {
+        "height" : "224",
+        "colorspace" : "RGB",
+        "isOptional" : "0",
+        "width" : "224",
+        "isColor" : "1",
+        "formattedType" : "Image (Color 224 × 224)",
+        "hasSizeFlexibility" : "0",
+        "type" : "Image",
+        "shortDescription" : "",
+        "name" : "image"
+      }
+    ],
     "classLabels" : [
       "amphiprion_ocellaris",
       "paracanthurus_hepatus",
@@ -31,73 +103,23 @@
       "sphyrna_mokarran",
       "carcharhinus_melanopterus",
       "chaetodon_auriga",
+      "dendronephthya_hemprichi",
       "__neg_diver",
       "__neg_gear",
       "__neg_empty_water",
       "__neg_land_object"
     ],
-    "availability" : {
-      "macOS" : "10.15",
-      "tvOS" : "13.0",
-      "visionOS" : "1.0",
-      "watchOS" : "6.0",
-      "iOS" : "13.0",
-      "macCatalyst" : "13.0"
-    },
-    "inputSchema" : [
-      {
-        "height" : "224",
-        "colorspace" : "RGB",
-        "isOptional" : "0",
-        "width" : "224",
-        "isColor" : "1",
-        "formattedType" : "Image (Color 224 × 224)",
-        "hasSizeFlexibility" : "0",
-        "type" : "Image",
-        "shortDescription" : "Input underwater or marine organism photo (224x224 RGB)",
-        "name" : "image"
-      }
-    ],
-    "outputSchema" : [
-      {
-        "isOptional" : "0",
-        "keyType" : "String",
-        "formattedType" : "Dictionary (String → Double)",
-        "type" : "Dictionary",
-        "name" : "classLabelProbs",
-        "shortDescription" : "Probability distribution over marine species IDs"
-      },
-      {
-        "isOptional" : "0",
-        "formattedType" : "String",
-        "type" : "String",
-        "name" : "classLabel",
-        "shortDescription" : "Predicted marine species identifier"
-      }
-    ],
-    "modelParameters" : [
-
-    ],
-    "storagePrecision" : "Float32",
-    "neuralNetworkLayerTypeHistogram" : {
-      "Softmax" : 1,
-      "PoolingAverage" : 1,
-      "InnerProduct" : 1
-    },
-    "method" : "predict",
-    "version" : "1.0.0",
-    "isUpdatable" : "0",
-    "specificationVersion" : 4,
-    "stateSchema" : [
-
-    ],
-    "computePrecision" : "Float16",
-    "shortDescription" : "Marine ID On-Device Classifier (29 Marine Taxa, iNaturalist Taxonomy)",
-    "license" : "MIT \/ CC-BY-4.0",
     "generatedClassName" : "MarineSpeciesClassifier",
-    "author" : "Marine ID Project",
-    "modelType" : {
-      "name" : "MLModelType_neuralNetworkClassifier"
-    }
+    "userDefinedMetadata" : {
+      "com.github.apple.coremltools.source" : "torch==2.15.0",
+      "quantization" : "int8",
+      "com.github.apple.coremltools.version" : "9.0",
+      "com.github.apple.coremltools.source_dialect" : "TorchScript",
+      "backbone_arch" : "bioclip_vit_b16",
+      "com.github.apple.coremltools.conversion_date" : "2026-12-02",
+      "input_resolution" : "224x224",
+      "taxonomy_source" : "iNaturalist Marine Subset"
+    },
+    "method" : "predict"
   }
 ]
