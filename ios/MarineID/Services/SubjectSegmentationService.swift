@@ -189,7 +189,9 @@ final class SubjectSegmentationService {
     private var _imageEncoderRunCount: Int = 0
     private let sam2ImageEncoderModel: MLModel?
     private let sam2PromptEncoderModel: MLModel?
-    private let sam2MaskDecoderModel: MLModel?
+    private var sam2MaskDecoderModel: MLModel?
+    private let sam2MaskDecoderURL: URL?
+    private var didFallbackDecoderToCPU: Bool = false
 
     var imageEncoderRunCount: Int {
         cacheLock.lock()
@@ -205,10 +207,12 @@ final class SubjectSegmentationService {
         sam2MaskDecoderURL: URL? = Bundle.main.url(forResource: "SAM2TinyMaskDecoder", withExtension: "mlmodelc")
     ) {
         self.contextMarginFraction = contextMarginFraction
+        self.sam2MaskDecoderURL = useSAM2CoreML ? sam2MaskDecoderURL : nil
         if useSAM2CoreML {
             let config = MLModelConfiguration()
             #if targetEnvironment(simulator)
             config.computeUnits = .cpuOnly
+            self.didFallbackDecoderToCPU = true
             #else
             config.computeUnits = .all
             #endif
@@ -610,7 +614,7 @@ final class SubjectSegmentationService {
         imageFeatures: MLFeatureProvider
     ) -> ([Bool], Bool)? {
         guard let promptEncoder = sam2PromptEncoderModel,
-              let maskDecoder = sam2MaskDecoderModel,
+              sam2MaskDecoderModel != nil,
               let imageEmbedding = imageFeatures.featureValue(for: "image_embedding")?.multiArrayValue,
               let featsS0 = imageFeatures.featureValue(for: "feats_s0")?.multiArrayValue,
               let featsS1 = imageFeatures.featureValue(for: "feats_s1")?.multiArrayValue else {
@@ -618,8 +622,18 @@ final class SubjectSegmentationService {
         }
 
         // Helper that runs SAM 2 Tiny PromptEncoder + MaskDecoder (~3ms) for a 2-token prompt in 1024x1024 space
-        func runDecoderPass(pts: [(Double, Double)], lbls: [Double]) -> (grid: [Bool], score: Double, activeFraction: Double)? {
-            guard let pointsArray = try? MLMultiArray(shape: [1, 2, 2], dataType: .float16),
+        struct DecoderPassResult {
+            let grid: [Bool]
+            let score: Double
+            let activeFraction: Double
+            let topEdgeFraction: Double
+            let centroidX: Int
+            let centroidY: Int
+        }
+
+        func runDecoderPass(pts: [(Double, Double)], lbls: [Double], allowCPURetry: Bool = true) -> DecoderPassResult? {
+            guard let activeMaskDecoder = sam2MaskDecoderModel,
+                  let pointsArray = try? MLMultiArray(shape: [1, 2, 2], dataType: .float16),
                   let labelsArray = try? MLMultiArray(shape: [1, 2], dataType: .float16) else {
                 return nil
             }
@@ -644,7 +658,7 @@ final class SubjectSegmentationService {
                 "feats_s0": MLFeatureValue(multiArray: featsS0),
                 "feats_s1": MLFeatureValue(multiArray: featsS1)
             ]),
-            let decoderOut = try? maskDecoder.prediction(from: decoderInput),
+            let decoderOut = try? activeMaskDecoder.prediction(from: decoderInput),
             let lowResMasks = decoderOut.featureValue(for: "low_res_masks")?.multiArrayValue,
             let scores = decoderOut.featureValue(for: "scores")?.multiArrayValue else {
                 return nil
@@ -661,6 +675,8 @@ final class SubjectSegmentationService {
                 let activeFraction: Double
                 let topEdgeFraction: Double
                 let meanSaliency: Double
+                let centroidX: Int
+                let centroidY: Int
             }
 
             var candidates: [MaskCandidate] = []
@@ -672,6 +688,8 @@ final class SubjectSegmentationService {
                 var activeCount = 0
                 var topEdgeCount = 0
                 var saliencySum = 0.0
+                var sumX = 0
+                var sumY = 0
                 for y in 0..<gh {
                     let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
                     for x in 0..<gw {
@@ -681,6 +699,8 @@ final class SubjectSegmentationService {
                             let idx = y * gw + x
                             grid[idx] = true
                             activeCount += 1
+                            sumX += x
+                            sumY += y
                             if y == 0 { topEdgeCount += 1 }
                             saliencySum += encoding.cells[idx].saliency
                         }
@@ -693,8 +713,28 @@ final class SubjectSegmentationService {
                         grid: grid,
                         activeFraction: Double(activeCount) / totalCells,
                         topEdgeFraction: Double(topEdgeCount) / Double(max(1, gw)),
-                        meanSaliency: saliencySum / Double(activeCount)
+                        meanSaliency: saliencySum / Double(activeCount),
+                        centroidX: sumX / activeCount,
+                        centroidY: sumY / activeCount
                     ))
+                }
+            }
+
+            // Runtime self-healing: if GPU/ANE ever emits all-zero low_res_masks (0 positive logits across all 3 masks),
+            // reload SAM2TinyMaskDecoder once on CPU (~3ms per decode) and retry immediately.
+            if candidates.isEmpty && allowCPURetry && !didFallbackDecoderToCPU, let decURL = sam2MaskDecoderURL {
+                cacheLock.lock()
+                if !didFallbackDecoderToCPU {
+                    let cpuConfig = MLModelConfiguration()
+                    cpuConfig.computeUnits = .cpuOnly
+                    if let cpuDecoder = try? MLModel(contentsOf: decURL, configuration: cpuConfig) {
+                        self.sam2MaskDecoderModel = cpuDecoder
+                        self.didFallbackDecoderToCPU = true
+                    }
+                }
+                cacheLock.unlock()
+                if didFallbackDecoderToCPU {
+                    return runDecoderPass(pts: pts, lbls: lbls, allowCPURetry: false)
                 }
             }
 
@@ -709,10 +749,24 @@ final class SubjectSegmentationService {
             }
 
             if let best = healthy.max(by: { $0.score < $1.score }) {
-                return (best.grid, best.score, best.activeFraction)
+                return DecoderPassResult(
+                    grid: best.grid,
+                    score: best.score,
+                    activeFraction: best.activeFraction,
+                    topEdgeFraction: best.topEdgeFraction,
+                    centroidX: best.centroidX,
+                    centroidY: best.centroidY
+                )
             }
             if prompt != .autoSaliency, let fallback = candidates.max(by: { $0.score < $1.score }) {
-                return (fallback.grid, fallback.score, fallback.activeFraction)
+                return DecoderPassResult(
+                    grid: fallback.grid,
+                    score: fallback.score,
+                    activeFraction: fallback.activeFraction,
+                    topEdgeFraction: fallback.topEdgeFraction,
+                    centroidX: fallback.centroidX,
+                    centroidY: fallback.centroidY
+                )
             }
             return nil
         }
@@ -741,6 +795,20 @@ final class SubjectSegmentationService {
                     pts: [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)],
                     lbls: [2.0, 3.0]
                 ), primary.score >= 0.30 {
+                    // Two-scale self-selection (~3ms): test a +25% expanded box to recover clipped fins/wings (e.g. lionfish),
+                    // but adopt it ONLY when it still contains the primary subject's centroid, avoids top surface water,
+                    // and achieves a strictly higher SAM 2 IoU confidence score.
+                    let wideBox = vbox.padded(by: 0.25)
+                    if let expanded = runDecoderPass(
+                        pts: [(wideBox.minX * 1024.0, wideBox.minY * 1024.0), (wideBox.maxX * 1024.0, wideBox.maxY * 1024.0)],
+                        lbls: [2.0, 3.0]
+                    ) {
+                        let centroidIdx = primary.centroidY * encoding.gridWidth + primary.centroidX
+                        let containsPrimarySubject = centroidIdx >= 0 && centroidIdx < expanded.grid.count && expanded.grid[centroidIdx]
+                        if containsPrimarySubject && expanded.topEdgeFraction <= 0.30 && expanded.score > primary.score + 0.03 {
+                            return (expanded.grid, true)
+                        }
+                    }
                     return (primary.grid, true)
                 }
                 // Vision saliency box landed on surface water glare (low SAM 2 IoU); retry once with reef-zone box (~3ms)
