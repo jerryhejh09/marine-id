@@ -10,6 +10,7 @@ struct SubjectSegmentationTests {
         try testAutoSaliencyProducesContourAndUnmaskedPaddedCrop()
         try testCachedImageEncodingAndMultiSpeciesPointAndBoxReSegmentation()
         try testDiffuseSceneFlagsNoProminentSubjectUntilUserBoxSelect()
+        try testConcaveCoralContourTracesInteriorNotchInsteadOfStarHull()
         print("✅ All SubjectSegmentationTests passed")
     }
 
@@ -167,6 +168,29 @@ struct SubjectSegmentationTests {
             prompt: .box(NormalizedRect(x: 0.25, y: 0.25, width: 0.50, height: 0.50))
         )
         try expectTrue(boxMask.hasProminentSubject, "Explicit user box prompt should always set hasProminentSubject = true")
+    }
+
+    static func testConcaveCoralContourTracesInteriorNotchInsteadOfStarHull() throws {
+        // Synthesize a U-shaped branching coral: left branch [0.20..0.35, 0.20..0.80],
+        // right branch [0.65..0.80, 0.20..0.80], base [0.20..0.80, 0.65..0.80].
+        // Deep concave water bay in the top-middle [0.40..0.60, 0.20..0.60].
+        let uCoral = try makeMultiSpeciesImage(
+            width: 200,
+            height: 200,
+            patches: [
+                (rect: CGRect(x: 40, y: 40, width: 30, height: 120), rgb: (0.95, 0.55, 0.30)),
+                (rect: CGRect(x: 130, y: 40, width: 30, height: 120), rgb: (0.95, 0.55, 0.30)),
+                (rect: CGRect(x: 40, y: 130, width: 120, height: 30), rgb: (0.95, 0.55, 0.30))
+            ]
+        )
+        let service = SubjectSegmentationService(useSAM2CoreML: false)
+        let mask = try service.segment(cgImage: uCoral, prompt: .autoSaliency)
+        try expectTrue(mask.contourPoints.count >= 24, "Boundary tracer produces detailed contour vertices")
+        // Verify contour dips deep into the concave central notch (x in 0.44..0.56 with y > 0.55)
+        let hasDeepNotchVertex = mask.contourPoints.contains { pt in
+            pt.x >= 0.44 && pt.x <= 0.56 && pt.y >= 0.55 && pt.y <= 0.72
+        }
+        try expectTrue(hasDeepNotchVertex, "Moore-Neighbor contour traces deep into the concave bay between coral branches")
     }
 
     private static func makeMultiSpeciesImage(

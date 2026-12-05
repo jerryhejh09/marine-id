@@ -99,18 +99,6 @@ final class VisionClassifierService: ObservableObject {
             guard let self = self else { return }
             let start = CFAbsoluteTimeGetCurrent()
             let mask = try? self.segmentationService.segment(image: image, prompt: prompt)
-            if prompt == .autoSaliency, let mask, !mask.hasProminentSubject {
-                let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
-                let skippedScan = ScanResult(
-                    outcome: .unrecognized(reason: .belowConfidenceThreshold(topMarineConfidence: 0.0)),
-                    rawTopCandidates: [],
-                    negativeAnchorProbability: 0.0,
-                    leadingNegativeAnchorId: nil,
-                    inferenceTimeMs: elapsedMs
-                )
-                self.publishScanAndMask(skippedScan, mask: mask, completion: completion)
-                return
-            }
             let targetCGImage = mask?.croppedCGImage ?? image.cgImage
 
             guard let cgImage = targetCGImage else {
@@ -121,9 +109,17 @@ final class VisionClassifierService: ObservableObject {
 
             let scanResult = self.scanEngine.scan(cgImage: cgImage)
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
+            let effectiveOutcome: ScanOutcome
+            if prompt == .autoSaliency, let mask, !mask.hasProminentSubject {
+                effectiveOutcome = .unrecognized(
+                    reason: .belowConfidenceThreshold(topMarineConfidence: scanResult.rawTopCandidates.first?.confidence ?? 0.0)
+                )
+            } else {
+                effectiveOutcome = scanResult.outcome
+            }
             let timedScan = ScanResult(
                 id: scanResult.id,
-                outcome: scanResult.outcome,
+                outcome: effectiveOutcome,
                 rawTopCandidates: scanResult.rawTopCandidates,
                 negativeAnchorProbability: scanResult.negativeAnchorProbability,
                 leadingNegativeAnchorId: scanResult.leadingNegativeAnchorId,

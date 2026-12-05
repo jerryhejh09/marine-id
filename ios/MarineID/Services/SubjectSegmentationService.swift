@@ -183,7 +183,7 @@ final class SubjectSegmentationService {
     }
 
     let contextMarginFraction: Double
-    private let gridResolution: Int = 64
+    private let gridResolution: Int = 128
     private let cacheLock = NSLock()
     private var cachedEncoding: CachedImageEncoding?
     private var _imageEncoderRunCount: Int = 0
@@ -271,7 +271,8 @@ final class SubjectSegmentationService {
         }
 
         let (encoding, usedCache) = try obtainOrEncodeImageFeatures(for: cgImage)
-        let (activeMaskGrid, hasProminentSubject) = decodePromptMask(prompt: prompt, encoding: encoding)
+        let (rawMaskGrid, hasProminentSubject) = decodePromptMask(prompt: prompt, encoding: encoding)
+        let activeMaskGrid = cleanAndExtractPrimaryMask(rawMaskGrid, width: encoding.gridWidth, height: encoding.gridHeight)
         let tightBox = computeTightBoundingBox(maskGrid: activeMaskGrid, encoding: encoding, fallbackPrompt: prompt)
         let paddedBox = tightBox.padded(by: contextMarginFraction)
         let contour = traceContourPolygon(maskGrid: activeMaskGrid, tightBox: tightBox, encoding: encoding)
@@ -342,11 +343,40 @@ final class SubjectSegmentationService {
         }
 
         // 2. Run Apple Vision attention saliency as auto-prompt seed
-        // (Avoid VNGenerateForegroundInstanceMaskRequest underwater, which mistakes backlit surface water at the top edge for a foreground subject)
+        // On iOS Simulator, Vision's GPU/Espresso context fails unless routed to CPU compute device.
         var visionSalientBox: NormalizedRect? = nil
         let requestHandler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         let saliencyRequest = VNGenerateAttentionBasedSaliencyImageRequest()
-        if (try? requestHandler.perform([saliencyRequest])) != nil,
+        #if targetEnvironment(simulator)
+        if #available(iOS 17.0, *) {
+            for device in MLComputeDevice.allComputeDevices {
+                if case .cpu = device {
+                    saliencyRequest.setComputeDevice(device, for: .main)
+                    break
+                }
+            }
+        }
+        #endif
+        var saliencySucceeded = ((try? requestHandler.perform([saliencyRequest])) != nil)
+        #if targetEnvironment(simulator)
+        if !saliencySucceeded {
+            let cpuFallbackReq = VNGenerateAttentionBasedSaliencyImageRequest()
+            Self.enableLegacyCPUOnly(cpuFallbackReq)
+            if (try? requestHandler.perform([cpuFallbackReq])) != nil,
+               let obs = cpuFallbackReq.results?.first as? VNSaliencyImageObservation,
+               let obj = obs.salientObjects?.max(by: { $0.confidence < $1.confidence }) {
+                let vbox = obj.boundingBox
+                visionSalientBox = NormalizedRect(
+                    x: max(0.0, min(1.0, Double(vbox.minX))),
+                    y: max(0.0, min(1.0, Double(1.0 - vbox.maxY))),
+                    width: max(0.02, min(1.0, Double(vbox.width))),
+                    height: max(0.02, min(1.0, Double(vbox.height)))
+                )
+                saliencySucceeded = false // already extracted above
+            }
+        }
+        #endif
+        if saliencySucceeded,
            let observation = saliencyRequest.results?.first as? VNSaliencyImageObservation,
            let primaryObject = observation.salientObjects?.max(by: { $0.confidence < $1.confidence }) {
             // Convert Vision bottom-left normalized boundingBox to top-left normalized coordinates
@@ -587,141 +617,146 @@ final class SubjectSegmentationService {
             return nil
         }
 
-        // Build 2-token prompt in 1024x1024 SAM 2 pixel space
-        let pts: [(Double, Double)]
-        let lbls: [Double]
+        // Helper that runs SAM 2 Tiny PromptEncoder + MaskDecoder (~3ms) for a 2-token prompt in 1024x1024 space
+        func runDecoderPass(pts: [(Double, Double)], lbls: [Double]) -> (grid: [Bool], score: Double, activeFraction: Double)? {
+            guard let pointsArray = try? MLMultiArray(shape: [1, 2, 2], dataType: .float16),
+                  let labelsArray = try? MLMultiArray(shape: [1, 2], dataType: .float16) else {
+                return nil
+            }
+            pointsArray[[0, 0, 0] as [NSNumber]] = NSNumber(value: pts[0].0)
+            pointsArray[[0, 0, 1] as [NSNumber]] = NSNumber(value: pts[0].1)
+            pointsArray[[0, 1, 0] as [NSNumber]] = NSNumber(value: pts[1].0)
+            pointsArray[[0, 1, 1] as [NSNumber]] = NSNumber(value: pts[1].1)
+            labelsArray[[0, 0] as [NSNumber]] = NSNumber(value: lbls[0])
+            labelsArray[[0, 1] as [NSNumber]] = NSNumber(value: lbls[1])
+
+            guard let promptInput = try? MLDictionaryFeatureProvider(dictionary: [
+                "points": MLFeatureValue(multiArray: pointsArray),
+                "labels": MLFeatureValue(multiArray: labelsArray)
+            ]),
+            let promptOut = try? promptEncoder.prediction(from: promptInput),
+            let sparseEmb = promptOut.featureValue(for: "sparse_embeddings")?.multiArrayValue,
+            let denseEmb = promptOut.featureValue(for: "dense_embeddings")?.multiArrayValue,
+            let decoderInput = try? MLDictionaryFeatureProvider(dictionary: [
+                "image_embedding": MLFeatureValue(multiArray: imageEmbedding),
+                "sparse_embedding": MLFeatureValue(multiArray: sparseEmb),
+                "dense_embedding": MLFeatureValue(multiArray: denseEmb),
+                "feats_s0": MLFeatureValue(multiArray: featsS0),
+                "feats_s1": MLFeatureValue(multiArray: featsS1)
+            ]),
+            let decoderOut = try? maskDecoder.prediction(from: decoderInput),
+            let lowResMasks = decoderOut.featureValue(for: "low_res_masks")?.multiArrayValue,
+            let scores = decoderOut.featureValue(for: "scores")?.multiArrayValue else {
+                return nil
+            }
+
+            let gw = encoding.gridWidth
+            let gh = encoding.gridHeight
+            let totalCells = Double(gw * gh)
+
+            struct MaskCandidate {
+                let k: Int
+                let score: Double
+                let grid: [Bool]
+                let activeFraction: Double
+                let topEdgeFraction: Double
+                let meanSaliency: Double
+            }
+
+            var candidates: [MaskCandidate] = []
+            candidates.reserveCapacity(3)
+
+            for k in 0..<3 {
+                let s = scores[[0, k] as [NSNumber]].doubleValue
+                var grid = [Bool](repeating: false, count: gw * gh)
+                var activeCount = 0
+                var topEdgeCount = 0
+                var saliencySum = 0.0
+                for y in 0..<gh {
+                    let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
+                    for x in 0..<gw {
+                        let sx = min(255, Int((Double(x) + 0.5) / Double(gw) * 256.0))
+                        let logit = lowResMasks[[0, k, sy, sx] as [NSNumber]].doubleValue
+                        if logit > 0.0 {
+                            let idx = y * gw + x
+                            grid[idx] = true
+                            activeCount += 1
+                            if y == 0 { topEdgeCount += 1 }
+                            saliencySum += encoding.cells[idx].saliency
+                        }
+                    }
+                }
+                if activeCount > 0 {
+                    candidates.append(MaskCandidate(
+                        k: k,
+                        score: s,
+                        grid: grid,
+                        activeFraction: Double(activeCount) / totalCells,
+                        topEdgeFraction: Double(topEdgeCount) / Double(max(1, gw)),
+                        meanSaliency: saliencySum / Double(activeCount)
+                    ))
+                }
+            }
+
+            let healthy = candidates.filter { cand in
+                guard cand.activeFraction >= 0.01 && cand.activeFraction <= 0.85 && cand.score >= 0.15 else {
+                    return false
+                }
+                if prompt == .autoSaliency && cand.topEdgeFraction > 0.35 && cand.meanSaliency < 0.05 {
+                    return false
+                }
+                return true
+            }
+
+            if let best = healthy.max(by: { $0.score < $1.score }) {
+                return (best.grid, best.score, best.activeFraction)
+            }
+            if prompt != .autoSaliency, let fallback = candidates.max(by: { $0.score < $1.score }) {
+                return (fallback.grid, fallback.score, fallback.activeFraction)
+            }
+            return nil
+        }
+
         switch prompt {
         case .point(let p):
             let cp = p.clamped
-            pts = [(cp.x * 1024.0, cp.y * 1024.0), (0.0, 0.0)]
-            lbls = [1.0, -1.0] // foreground point + SAM2 padding token
+            guard let res = runDecoderPass(pts: [(cp.x * 1024.0, cp.y * 1024.0), (0.0, 0.0)], lbls: [1.0, -1.0]) else {
+                return nil
+            }
+            return (res.grid, true)
+
         case .box(let b):
-            pts = [(b.minX * 1024.0, b.minY * 1024.0), (b.maxX * 1024.0, b.maxY * 1024.0)]
-            lbls = [2.0, 3.0] // top-left corner, bottom-right corner
+            guard let res = runDecoderPass(
+                pts: [(b.minX * 1024.0, b.minY * 1024.0), (b.maxX * 1024.0, b.maxY * 1024.0)],
+                lbls: [2.0, 3.0]
+            ) else {
+                return nil
+            }
+            return (res.grid, true)
+
         case .autoSaliency:
+            let wideFallbackPts: [(Double, Double)] = [(102.4, 204.8), (921.6, 972.8)] // [0.10..0.90, 0.20..0.95] avoids top surface glare
             if let vbox = encoding.visionSalientRect, (vbox.width * vbox.height) <= 0.72 {
-                pts = [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)]
-                lbls = [2.0, 3.0]
-            } else {
-                // When saliency is missing or spans >72% of the frame due to busy reef clutter,
-                // prompt SAM 2 Tiny with a centered 72%x72% box so wide-finned organisms (e.g. lionfish, corals) aren't clipped.
-                pts = [(143.4, 143.4), (880.6, 880.6)]
-                lbls = [2.0, 3.0]
-            }
-        }
-
-        guard let pointsArray = try? MLMultiArray(shape: [1, 2, 2], dataType: .float16),
-              let labelsArray = try? MLMultiArray(shape: [1, 2], dataType: .float16) else {
-            return nil
-        }
-        pointsArray[[0, 0, 0] as [NSNumber]] = NSNumber(value: pts[0].0)
-        pointsArray[[0, 0, 1] as [NSNumber]] = NSNumber(value: pts[0].1)
-        pointsArray[[0, 1, 0] as [NSNumber]] = NSNumber(value: pts[1].0)
-        pointsArray[[0, 1, 1] as [NSNumber]] = NSNumber(value: pts[1].1)
-        labelsArray[[0, 0] as [NSNumber]] = NSNumber(value: lbls[0])
-        labelsArray[[0, 1] as [NSNumber]] = NSNumber(value: lbls[1])
-
-        guard let promptInput = try? MLDictionaryFeatureProvider(dictionary: [
-            "points": MLFeatureValue(multiArray: pointsArray),
-            "labels": MLFeatureValue(multiArray: labelsArray)
-        ]),
-        let promptOut = try? promptEncoder.prediction(from: promptInput),
-        let sparseEmb = promptOut.featureValue(for: "sparse_embeddings")?.multiArrayValue,
-        let denseEmb = promptOut.featureValue(for: "dense_embeddings")?.multiArrayValue else {
-            return nil
-        }
-
-        guard let decoderInput = try? MLDictionaryFeatureProvider(dictionary: [
-            "image_embedding": MLFeatureValue(multiArray: imageEmbedding),
-            "sparse_embedding": MLFeatureValue(multiArray: sparseEmb),
-            "dense_embedding": MLFeatureValue(multiArray: denseEmb),
-            "feats_s0": MLFeatureValue(multiArray: featsS0),
-            "feats_s1": MLFeatureValue(multiArray: featsS1)
-        ]),
-        let decoderOut = try? maskDecoder.prediction(from: decoderInput),
-        let lowResMasks = decoderOut.featureValue(for: "low_res_masks")?.multiArrayValue,
-        let scores = decoderOut.featureValue(for: "scores")?.multiArrayValue else {
-            return nil
-        }
-
-        // Select best-scoring mask among the 3 SAM 2 output masks, avoiding tiny specks (<1%) or full-frame (>85%) when a healthy object mask exists
-        let gw = encoding.gridWidth
-        let gh = encoding.gridHeight
-        let totalCells = Double(gw * gh)
-
-        struct MaskCandidate {
-            let k: Int
-            let score: Double
-            let grid: [Bool]
-            let activeFraction: Double
-            let topEdgeFraction: Double
-            let meanSaliency: Double
-        }
-
-        var candidates: [MaskCandidate] = []
-        candidates.reserveCapacity(3)
-
-        for k in 0..<3 {
-            let s = scores[[0, k] as [NSNumber]].doubleValue
-            var grid = [Bool](repeating: false, count: gw * gh)
-            var activeCount = 0
-            var topEdgeCount = 0
-            var saliencySum = 0.0
-            for y in 0..<gh {
-                let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
-                for x in 0..<gw {
-                    let sx = min(255, Int((Double(x) + 0.5) / Double(gw) * 256.0))
-                    let logit = lowResMasks[[0, k, sy, sx] as [NSNumber]].doubleValue
-                    if logit > 0.0 {
-                        let idx = y * gw + x
-                        grid[idx] = true
-                        activeCount += 1
-                        if y == 0 { topEdgeCount += 1 }
-                        saliencySum += encoding.cells[idx].saliency
-                    }
+                if let primary = runDecoderPass(
+                    pts: [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)],
+                    lbls: [2.0, 3.0]
+                ), primary.score >= 0.30 {
+                    return (primary.grid, true)
                 }
-            }
-            if activeCount > 0 {
-                candidates.append(MaskCandidate(
-                    k: k,
-                    score: s,
-                    grid: grid,
-                    activeFraction: Double(activeCount) / totalCells,
-                    topEdgeFraction: Double(topEdgeCount) / Double(max(1, gw)),
-                    meanSaliency: saliencySum / Double(activeCount)
-                ))
+                // Vision saliency box landed on surface water glare (low SAM 2 IoU); retry once with reef-zone box (~3ms)
+                if let retry = runDecoderPass(pts: wideFallbackPts, lbls: [2.0, 3.0]) {
+                    let isProminent = retry.score >= 0.42 && retry.activeFraction <= 0.85
+                    return (retry.grid, isProminent)
+                }
+                return nil
+            } else {
+                guard let res = runDecoderPass(pts: [(143.4, 143.4), (880.6, 880.6)], lbls: [2.0, 3.0]) else {
+                    return nil
+                }
+                let isProminent = res.score >= 0.42 && res.activeFraction <= 0.85
+                return (res.grid, isProminent)
             }
         }
-
-        guard !candidates.isEmpty else { return nil }
-
-        let healthy = candidates.filter { cand in
-            guard cand.activeFraction >= 0.01 && cand.activeFraction <= 0.85 && cand.score >= 0.15 else {
-                return false
-            }
-            // Reject open surface-water patches hugging the top border during autoSaliency
-            if prompt == .autoSaliency && cand.topEdgeFraction > 0.35 && cand.meanSaliency < 0.05 {
-                return false
-            }
-            return true
-        }
-        if let chosen = healthy.max(by: { $0.score < $1.score }) {
-            let isProminent: Bool
-            switch prompt {
-            case .point, .box:
-                isProminent = true
-            case .autoSaliency:
-                let hasLocalizedVisionBox = encoding.visionSalientRect.map { ($0.width * $0.height) <= 0.72 } ?? false
-                isProminent = hasLocalizedVisionBox || (chosen.score >= 0.42 && chosen.activeFraction <= 0.85)
-            }
-            return (chosen.grid, isProminent)
-        }
-
-        if let fallback = candidates.max(by: { $0.score < $1.score }) {
-            let isProminent = (prompt != .autoSaliency)
-            return (fallback.grid, isProminent)
-        }
-        return nil
     }
 
     // MARK: - Step 3: Bounding Box & Glowing Contour Extraction
@@ -788,49 +823,223 @@ final class SubjectSegmentationService {
         )
     }
 
+    @available(iOS, deprecated: 17.0)
+    @available(macOS, deprecated: 14.0)
+    private static func enableLegacyCPUOnly(_ request: VNRequest) {
+        request.usesCPUOnly = true
+    }
+
+    private func cleanAndExtractPrimaryMask(_ rawGrid: [Bool], width gw: Int, height gh: Int) -> [Bool] {
+        guard rawGrid.count == gw * gh, gw > 2, gh > 2 else { return rawGrid }
+
+        // 1-step morphological closing (dilate -> erode on padded grid) to bridge 1-cell fin/branch gaps
+        let pw = gw + 2
+        let ph = gh + 2
+        var padded = [Bool](repeating: false, count: pw * ph)
+        for y in 0..<gh {
+            for x in 0..<gw where rawGrid[y * gw + x] {
+                padded[(y + 1) * pw + (x + 1)] = true
+            }
+        }
+
+        var dilated = [Bool](repeating: false, count: pw * ph)
+        for py in 1...gh {
+            for px in 1...gw {
+                var hit = false
+                outer: for dy in -1...1 {
+                    for dx in -1...1 {
+                        if padded[(py + dy) * pw + (px + dx)] {
+                            hit = true
+                            break outer
+                        }
+                    }
+                }
+                dilated[py * pw + px] = hit
+            }
+        }
+
+        var closed = [Bool](repeating: false, count: gw * gh)
+        for py in 1...gh {
+            for px in 1...gw where dilated[py * pw + px] {
+                var allSet = true
+                outer: for dy in -1...1 {
+                    for dx in -1...1 {
+                        // Treat out-of-image border as true only if original pixel was on the image edge
+                        let ny = py + dy
+                        let nx = px + dx
+                        if ny >= 1 && ny <= gh && nx >= 1 && nx <= gw {
+                            if !dilated[ny * pw + nx] {
+                                allSet = false
+                                break outer
+                            }
+                        }
+                    }
+                }
+                if allSet || padded[py * pw + px] {
+                    closed[(py - 1) * gw + (px - 1)] = true
+                }
+            }
+        }
+
+        // Keep the largest 8-connected foreground component so stray background islands never distort the contour or box
+        var visited = [Bool](repeating: false, count: gw * gh)
+        var bestComponent: [Int] = []
+        var queue: [Int] = []
+        queue.reserveCapacity(gw * gh / 4)
+
+        for startIdx in 0..<(gw * gh) {
+            guard closed[startIdx], !visited[startIdx] else { continue }
+            queue.removeAll(keepingCapacity: true)
+            queue.append(startIdx)
+            visited[startIdx] = true
+            var head = 0
+            while head < queue.count {
+                let idx = queue[head]
+                head += 1
+                let cx = idx % gw
+                let cy = idx / gw
+                for dy in -1...1 {
+                    for dx in -1...1 where !(dx == 0 && dy == 0) {
+                        let nx = cx + dx
+                        let ny = cy + dy
+                        guard nx >= 0 && nx < gw && ny >= 0 && ny < gh else { continue }
+                        let nIdx = ny * gw + nx
+                        if closed[nIdx] && !visited[nIdx] {
+                            visited[nIdx] = true
+                            queue.append(nIdx)
+                        }
+                    }
+                }
+            }
+            if queue.count > bestComponent.count {
+                bestComponent = queue
+            }
+        }
+
+        guard !bestComponent.isEmpty else { return rawGrid }
+        var primary = [Bool](repeating: false, count: gw * gh)
+        for idx in bestComponent {
+            primary[idx] = true
+        }
+        return primary
+    }
+
     private func traceContourPolygon(
         maskGrid: [Bool],
         tightBox: NormalizedRect,
         encoding: CachedImageEncoding
     ) -> [NormalizedPoint] {
-        // Sample 16 radial boundary points around the segmented mask centroid for a smooth organic contour overlay
         let gw = encoding.gridWidth
         let gh = encoding.gridHeight
-        let centerX = tightBox.midX
-        let centerY = tightBox.midY
-        let maxRadius = max(tightBox.width, tightBox.height) * 0.75
-        let numRays = 36
+        let pw = gw + 2
+        let ph = gh + 2
+        var padded = [Bool](repeating: false, count: pw * ph)
 
-        var contour: [NormalizedPoint] = []
-        contour.reserveCapacity(numRays)
+        var startPX = -1
+        var startPY = -1
+        for y in 0..<gh {
+            for x in 0..<gw where maskGrid[y * gw + x] {
+                padded[(y + 1) * pw + (x + 1)] = true
+                if startPX < 0 {
+                    startPX = x + 1
+                    startPY = y + 1
+                }
+            }
+        }
 
-        for i in 0..<numRays {
-            let angle = (2.0 * Double.pi * Double(i)) / Double(numRays)
-            let cosA = cos(angle)
-            let sinA = sin(angle)
+        // Fallback rounded box if mask is empty
+        guard startPX >= 1, startPY >= 1 else {
+            return [
+                NormalizedPoint(x: tightBox.minX, y: tightBox.minY),
+                NormalizedPoint(x: tightBox.maxX, y: tightBox.minY),
+                NormalizedPoint(x: tightBox.maxX, y: tightBox.maxY),
+                NormalizedPoint(x: tightBox.minX, y: tightBox.maxY)
+            ]
+        }
 
-            var furthestHitRadius = min(tightBox.width, tightBox.height) * 0.25
-            let steps = 24
-            for step in 1...steps {
-                let r = (Double(step) / Double(steps)) * maxRadius
-                let px = centerX + cosA * r
-                let py = centerY + sinA * r
-                guard px >= 0.0 && px <= 1.0 && py >= 0.0 && py <= 1.0 else { continue }
-                let gx = min(gw - 1, max(0, Int(px * Double(gw))))
-                let gy = min(gh - 1, max(0, Int(py * Double(gh))))
-                if maskGrid[gy * gw + gx] {
-                    furthestHitRadius = r
+        // Clockwise 8-neighborhood: 0=W, 1=NW, 2=N, 3=NE, 4=E, 5=SE, 6=S, 7=SW
+        let dirs: [(Int, Int)] = [
+            (-1, 0), (-1, -1), (0, -1), (1, -1),
+            (1, 0), (1, 1), (0, 1), (-1, 1)
+        ]
+
+        var rawBoundary: [NormalizedPoint] = []
+        rawBoundary.reserveCapacity(gw * 4)
+
+        var cx = startPX
+        var cy = startPY
+        var backDir = 0 // Entered topmost-leftmost pixel from West (guaranteed background)
+        let maxSteps = gw * gh * 2
+
+        for step in 0..<maxSteps {
+            rawBoundary.append(
+                NormalizedPoint(
+                    x: (Double(cx - 1) + 0.5) / Double(gw),
+                    y: (Double(cy - 1) + 0.5) / Double(gh)
+                ).clamped
+            )
+
+            var foundNext = false
+            for offset in 1...8 {
+                let d = (backDir + offset) % 8
+                let nx = cx + dirs[d].0
+                let ny = cy + dirs[d].1
+                if padded[ny * pw + nx] {
+                    let nextBackDir = (d % 2 == 0) ? ((d + 6) % 8) : ((d + 5) % 8)
+                    cx = nx
+                    cy = ny
+                    backDir = nextBackDir
+                    foundNext = true
+                    break
                 }
             }
 
-            let pt = NormalizedPoint(
-                x: centerX + cosA * furthestHitRadius,
-                y: centerY + sinA * furthestHitRadius
-            ).clamped
-            contour.append(pt)
+            if !foundNext || (step > 0 && cx == startPX && cy == startPY && backDir == 0) {
+                break
+            }
         }
 
-        return contour
+        guard rawBoundary.count >= 6 else {
+            return [
+                NormalizedPoint(x: tightBox.minX, y: tightBox.minY),
+                NormalizedPoint(x: tightBox.maxX, y: tightBox.minY),
+                NormalizedPoint(x: tightBox.maxX, y: tightBox.maxY),
+                NormalizedPoint(x: tightBox.minX, y: tightBox.maxY)
+            ]
+        }
+
+        // Smooth staircase grid jaggies with 2 closed-loop moving-average passes while preserving concavities
+        var smoothed = rawBoundary
+        for _ in 0..<2 {
+            let n = smoothed.count
+            var nextPass = [NormalizedPoint]()
+            nextPass.reserveCapacity(n)
+            for i in 0..<n {
+                let prev = smoothed[(i - 1 + n) % n]
+                let curr = smoothed[i]
+                let next = smoothed[(i + 1) % n]
+                nextPass.append(
+                    NormalizedPoint(
+                        x: 0.25 * prev.x + 0.50 * curr.x + 0.25 * next.x,
+                        y: 0.25 * prev.y + 0.50 * curr.y + 0.25 * next.y
+                    ).clamped
+                )
+            }
+            smoothed = nextPass
+        }
+
+        // Uniformly subsample closed contour to at most 96 vertices for crisp SwiftUI path rendering
+        let maxVertices = 96
+        if smoothed.count <= maxVertices {
+            return smoothed
+        }
+        var result: [NormalizedPoint] = []
+        result.reserveCapacity(maxVertices)
+        for i in 0..<maxVertices {
+            let idx = Int((Double(i) / Double(maxVertices)) * Double(smoothed.count))
+            result.append(smoothed[min(smoothed.count - 1, idx)])
+        }
+        return result
     }
 
     private static func colorDistanceSq(

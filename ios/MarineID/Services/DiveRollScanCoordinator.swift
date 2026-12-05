@@ -71,17 +71,21 @@ enum DiveRollScanCoordinator {
             guard let cgImage = decodeUprightCGImage(from: data) else { continue }
             let exif = EXIFExtractor.extractMetadata(from: data)
             let mask = try? segmentationService.segment(cgImage: cgImage, prompt: .autoSaliency)
+            let cropCG = mask?.croppedCGImage ?? cgImage
+            let rawScan = activeEngine.scan(cgImage: cropCG)
             let scan: ScanResult
             if let mask, !mask.hasProminentSubject {
+                // Keep top candidates available in the Refine sheet while leaving the batch item unselected
                 scan = ScanResult(
-                    outcome: .unrecognized(reason: .belowConfidenceThreshold(topMarineConfidence: 0.0)),
-                    rawTopCandidates: [],
-                    negativeAnchorProbability: 0.0,
-                    leadingNegativeAnchorId: nil
+                    id: rawScan.id,
+                    outcome: .unrecognized(reason: .belowConfidenceThreshold(topMarineConfidence: rawScan.rawTopCandidates.first?.confidence ?? 0.0)),
+                    rawTopCandidates: rawScan.rawTopCandidates,
+                    negativeAnchorProbability: rawScan.negativeAnchorProbability,
+                    leadingNegativeAnchorId: rawScan.leadingNegativeAnchorId,
+                    inferenceTimeMs: rawScan.inferenceTimeMs
                 )
             } else {
-                let cropCG = mask?.croppedCGImage ?? cgImage
-                scan = activeEngine.scan(cgImage: cropCG)
+                scan = rawScan
             }
 
             let primaryTaxon = scan.primaryTaxon
