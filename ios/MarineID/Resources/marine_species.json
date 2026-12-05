@@ -1127,6 +1127,93 @@
         "#4D2C2A"
       ],
       "heroSymbol": "sparkles"
+    },
+    {
+      "id": "antennarius_commerson",
+      "inatTaxonId": 122178,
+      "rank": "species",
+      "tier": "tier1",
+      "commonName": "Giant Frogfish",
+      "chineseName": "巨型躄鱼 (青蛙鱼)",
+      "scientificName": "Antennarius commerson",
+      "category": "Bony Fishes",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Chordata",
+        "className": "Actinopterygii",
+        "order": "Lophiiformes",
+        "family": "Antennariidae",
+        "genus": "Antennarius",
+        "species": "A. commerson"
+      },
+      "iucnStatus": "LC",
+      "depthRangeMeters": "1 - 70m",
+      "maxSizeCm": 38.0,
+      "habitat": "Sponge-encrusted coral reefs, lagoon walls, jetty pilings, and rocky overhangs across the Indo-Pacific.",
+      "description": "Master-of-disguise ambush anglerfish with a globular sponge-like body, leg-like pectoral fins used to walk along the reef, and a modified dorsal spine lure (esca) to attract prey.",
+      "identificationMarkers": [
+        "Globular, textured body mimicking sponges in white, yellow, orange, red, or black",
+        "Arm-like modified pectoral fins perched on substrate",
+        "Upward-turned cavernous mouth and tiny beady eyes",
+        "Fishing-rod dorsal spine (illicium) tipped with a fleshy lure"
+      ],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Red Sea",
+        "Coral Triangle",
+        "Hawaii"
+      ],
+      "colorPalette": [
+        "#E8DFC8",
+        "#C2A878",
+        "#4A3C31"
+      ],
+      "heroSymbol": "fish.fill"
+    },
+    {
+      "id": "glossodoris_cincta",
+      "inatTaxonId": 120751,
+      "rank": "species",
+      "tier": "tier1",
+      "commonName": "Dorid Nudibranch (Sea Slug)",
+      "chineseName": "多彩海兔 (裸鳃类)",
+      "scientificName": "Glossodoris cincta",
+      "category": "Invertebrates",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Mollusca",
+        "className": "Gastropoda",
+        "order": "Nudibranchia",
+        "family": "Chromodorididae",
+        "genus": "Glossodoris",
+        "species": "G. cincta"
+      },
+      "iucnStatus": "DD",
+      "depthRangeMeters": "2 - 35m",
+      "maxSizeCm": 6.0,
+      "habitat": "Shallow coral reefs, sponge gardens, and rocky rubble slopes across the Indo-West Pacific.",
+      "description": "Soft-bodied marine gastropod (sea slug) displaying vivid warning coloration, paired sensory rhinophores on the head, and a rosette-like plume of external gills on the posterior dorsum.",
+      "identificationMarkers": [
+        "Paired horn-like chemosensory rhinophores near the head",
+        "Exposed feathery gill plume arranged in a crown near the rear",
+        "Undulating brightly bordered mantle edge warning predators of sponge-derived toxins"
+      ],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Coral Triangle",
+        "Red Sea",
+        "South China Sea"
+      ],
+      "colorPalette": [
+        "#F2E3B3",
+        "#6B3A6E",
+        "#3DA5D9"
+      ],
+      "heroSymbol": "sparkles"
     }
   ],
   "families": [

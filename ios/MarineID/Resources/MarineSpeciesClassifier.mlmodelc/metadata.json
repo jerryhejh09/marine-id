@@ -1,7 +1,7 @@
 [
   {
     "metadataOutputVersion" : "3.0",
-    "shortDescription" : "Marine ID BioCLIP ViT-B\/16 Classifier (31 Marine Taxa + Negative Anchors)",
+    "shortDescription" : "Marine ID BioCLIP ViT-B\/16 Classifier (33 Marine Taxa + Negative Anchors)",
     "outputSchema" : [
       {
         "isOptional" : "0",
@@ -105,6 +105,8 @@
       "chaetodon_auriga",
       "dendronephthya_hemprichi",
       "annella_mollis",
+      "antennarius_commerson",
+      "glossodoris_cincta",
       "__neg_diver",
       "__neg_gear",
       "__neg_empty_water",
@@ -113,11 +115,11 @@
     "generatedClassName" : "MarineSpeciesClassifier",
     "userDefinedMetadata" : {
       "com.github.apple.coremltools.source" : "torch==2.15.0",
-      "com.github.apple.coremltools.version" : "9.0",
+      "quantization" : "int8",
       "com.github.apple.coremltools.conversion_date" : "2026-12-05",
       "com.github.apple.coremltools.source_dialect" : "TorchScript",
       "backbone_arch" : "bioclip_vit_b16",
-      "quantization" : "int8",
+      "com.github.apple.coremltools.version" : "9.0",
       "input_resolution" : "224x224",
       "taxonomy_source" : "iNaturalist Marine Subset"
     },

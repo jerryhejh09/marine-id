@@ -40,12 +40,31 @@ NEGATIVE_ANCHOR_PROMPTS = {
     "__neg_land_object": "non-marine terrestrial object, boat deck, human face, or indoor scene",
 }
 
+NEGATIVE_ANCHOR_PROMPT_ENSEMBLES: dict[str, list[str]] = {
+    "__neg_diver": [
+        "a photo of Homo sapiens, scuba diver",
+        "a photo of a scuba diver",
+        "a photo of a human diver wearing wetsuit and fins",
+    ],
+    "__neg_gear": [
+        "a photo of scuba diving equipment",
+        "a photo of an underwater camera housing",
+    ],
+    "__neg_empty_water": [
+        "a photo of empty open blue ocean water",
+        "a photo of plain sandy seabed",
+    ],
+    "__neg_land_object": [
+        "a photo of a terrestrial land object",
+        "a photo of an indoor room",
+    ],
+}
+
 SPECIES_PROMPT_ENSEMBLES: dict[str, list[str]] = {
     "pterois_volitans": [
         "a photo of Pterois volitans, Red Lionfish",
         "a photo of Pterois, lionfish",
-        "a photo of Pterois miles, firefish lionfish",
-        "striped lionfish with feathery pectoral fin rays on coral reef",
+        "a photo of Pterois miles, Devil Firefish",
     ],
     "dendronephthya_hemprichi": [
         "a photo of Dendronephthya hemprichi, Carnation Soft Coral",
@@ -55,8 +74,20 @@ SPECIES_PROMPT_ENSEMBLES: dict[str, list[str]] = {
     ],
     "annella_mollis": [
         "a photo of Annella mollis, Giant Sea Fan",
-        "a photo of Subergorgia, gorgonian sea fan coral underwater",
-        "large reticulated pink gorgonian sea fan colony on coral reef drop-off",
+        "a photo of Subergorgia, gorgonian sea fan",
+    ],
+    "antennarius_commerson": [
+        "a photo of Antennarius commerson, Giant Frogfish",
+    ],
+    "glossodoris_cincta": [
+        "a photo of Glossodoris cincta, Dorid Nudibranch",
+        "a photo of Chromodorididae, dorid nudibranch sea slug",
+        "a photo of Tambja Nembrotha, nudibranch sea slug",
+    ],
+    "gymnothorax_javanicus": [
+        "a photo of Gymnothorax javanicus, Giant Moray Eel",
+        "a photo of Gymnothorax, moray eel",
+        "a photo of Muraenidae, moray eel",
     ],
 }
 
@@ -113,7 +144,9 @@ def build_bioclip_prompt_ensemble(species_json_path: Path) -> tuple[list[str], l
 
     for anchor_id in NEGATIVE_BACKGROUND_ANCHORS:
         labels.append(anchor_id)
-        prompt_groups.append([NEGATIVE_ANCHOR_PROMPTS[anchor_id]])
+        prompt_groups.append(
+            NEGATIVE_ANCHOR_PROMPT_ENSEMBLES.get(anchor_id, [NEGATIVE_ANCHOR_PROMPTS[anchor_id]])
+        )
 
     return labels, prompt_groups
 
