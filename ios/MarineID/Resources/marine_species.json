@@ -1084,6 +1084,49 @@
         "#4A2545"
       ],
       "heroSymbol": "sparkles"
+    },
+    {
+      "id": "annella_mollis",
+      "inatTaxonId": 492389,
+      "rank": "species",
+      "tier": "tier1",
+      "commonName": "Giant Sea Fan",
+      "chineseName": "扇形柳珊瑚 (海扇)",
+      "scientificName": "Annella mollis",
+      "category": "Corals",
+      "taxonomy": {
+        "kingdom": "Animalia",
+        "phylum": "Cnidaria",
+        "className": "Anthozoa",
+        "order": "Malacalcyonacea",
+        "family": "Subergorgiidae",
+        "genus": "Annella",
+        "species": "A. mollis"
+      },
+      "iucnStatus": "DD",
+      "depthRangeMeters": "8 - 40m",
+      "maxSizeCm": 200.0,
+      "habitat": "Steep current-swept outer reef drop-offs, channels, and deep overhangs across the Indo-Pacific.",
+      "description": "Large planar gorgonian sea fan forming intricate, finely reticulated mesh fans up to 2 meters wide oriented perpendicular to prevailing currents to filter plankton.",
+      "identificationMarkers": [
+        "Flat, net-like interconnected branches forming a huge fan plane",
+        "Pink, salmon-orange, or golden-brown flexible gorgonin skeleton",
+        "Thick woody main trunk anchored to vertical reef walls"
+      ],
+      "hazardLevel": "Harmless",
+      "hazardWarning": null,
+      "regions": [
+        "Indo-Pacific",
+        "Red Sea",
+        "Maldives",
+        "Coral Triangle"
+      ],
+      "colorPalette": [
+        "#D98276",
+        "#F2B8A2",
+        "#4D2C2A"
+      ],
+      "heroSymbol": "sparkles"
     }
   ],
   "families": [

@@ -341,32 +341,22 @@ final class SubjectSegmentationService {
             sam2Features = try? encoderModel.prediction(from: provider)
         }
 
-        // 2. Run Apple Vision foreground instance mask (iOS 17+) or attention saliency as auto-prompt seed
+        // 2. Run Apple Vision attention saliency as auto-prompt seed
+        // (Avoid VNGenerateForegroundInstanceMaskRequest underwater, which mistakes backlit surface water at the top edge for a foreground subject)
         var visionSalientBox: NormalizedRect? = nil
         let requestHandler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        if #available(iOS 17.0, macOS 14.0, *) {
-            let fgRequest = VNGenerateForegroundInstanceMaskRequest()
-            if (try? requestHandler.perform([fgRequest])) != nil,
-               let fgObs = fgRequest.results?.first,
-               !fgObs.allInstances.isEmpty,
-               let maskBuffer = try? fgObs.generateScaledMaskForImage(forInstances: fgObs.allInstances, from: requestHandler) {
-                visionSalientBox = Self.boundingBoxFromPixelMask(maskBuffer)
-            }
-        }
-        if visionSalientBox == nil {
-            let saliencyRequest = VNGenerateAttentionBasedSaliencyImageRequest()
-            if (try? requestHandler.perform([saliencyRequest])) != nil,
-               let observation = saliencyRequest.results?.first as? VNSaliencyImageObservation,
-               let primaryObject = observation.salientObjects?.max(by: { $0.confidence < $1.confidence }) {
-                // Convert Vision bottom-left normalized boundingBox to top-left normalized coordinates
-                let vbox = primaryObject.boundingBox
-                visionSalientBox = NormalizedRect(
-                    x: max(0.0, min(1.0, Double(vbox.minX))),
-                    y: max(0.0, min(1.0, Double(1.0 - vbox.maxY))),
-                    width: max(0.02, min(1.0, Double(vbox.width))),
-                    height: max(0.02, min(1.0, Double(vbox.height)))
-                )
-            }
+        let saliencyRequest = VNGenerateAttentionBasedSaliencyImageRequest()
+        if (try? requestHandler.perform([saliencyRequest])) != nil,
+           let observation = saliencyRequest.results?.first as? VNSaliencyImageObservation,
+           let primaryObject = observation.salientObjects?.max(by: { $0.confidence < $1.confidence }) {
+            // Convert Vision bottom-left normalized boundingBox to top-left normalized coordinates
+            let vbox = primaryObject.boundingBox
+            visionSalientBox = NormalizedRect(
+                x: max(0.0, min(1.0, Double(vbox.minX))),
+                y: max(0.0, min(1.0, Double(1.0 - vbox.maxY))),
+                width: max(0.02, min(1.0, Double(vbox.width))),
+                height: max(0.02, min(1.0, Double(vbox.height)))
+            )
         }
 
         // Estimate background water RGB from the outer perimeter ring
@@ -609,13 +599,13 @@ final class SubjectSegmentationService {
             pts = [(b.minX * 1024.0, b.minY * 1024.0), (b.maxX * 1024.0, b.maxY * 1024.0)]
             lbls = [2.0, 3.0] // top-left corner, bottom-right corner
         case .autoSaliency:
-            if let vbox = encoding.visionSalientRect, (vbox.width * vbox.height) <= 0.70 {
+            if let vbox = encoding.visionSalientRect, (vbox.width * vbox.height) <= 0.72 {
                 pts = [(vbox.minX * 1024.0, vbox.minY * 1024.0), (vbox.maxX * 1024.0, vbox.maxY * 1024.0)]
                 lbls = [2.0, 3.0]
             } else {
-                // When saliency is missing or spans >70% of the frame due to busy reef clutter,
-                // prompt SAM 2 Tiny with a centered 60%x60% box rather than a single point (which can lock onto a single stripe).
-                pts = [(204.8, 204.8), (819.2, 819.2)]
+                // When saliency is missing or spans >72% of the frame due to busy reef clutter,
+                // prompt SAM 2 Tiny with a centered 72%x72% box so wide-finned organisms (e.g. lionfish, corals) aren't clipped.
+                pts = [(143.4, 143.4), (880.6, 880.6)]
                 lbls = [2.0, 3.0]
             }
         }
@@ -664,6 +654,8 @@ final class SubjectSegmentationService {
             let score: Double
             let grid: [Bool]
             let activeFraction: Double
+            let topEdgeFraction: Double
+            let meanSaliency: Double
         }
 
         var candidates: [MaskCandidate] = []
@@ -673,14 +665,19 @@ final class SubjectSegmentationService {
             let s = scores[[0, k] as [NSNumber]].doubleValue
             var grid = [Bool](repeating: false, count: gw * gh)
             var activeCount = 0
+            var topEdgeCount = 0
+            var saliencySum = 0.0
             for y in 0..<gh {
                 let sy = min(255, Int((Double(y) + 0.5) / Double(gh) * 256.0))
                 for x in 0..<gw {
                     let sx = min(255, Int((Double(x) + 0.5) / Double(gw) * 256.0))
                     let logit = lowResMasks[[0, k, sy, sx] as [NSNumber]].doubleValue
                     if logit > 0.0 {
-                        grid[y * gw + x] = true
+                        let idx = y * gw + x
+                        grid[idx] = true
                         activeCount += 1
+                        if y == 0 { topEdgeCount += 1 }
+                        saliencySum += encoding.cells[idx].saliency
                     }
                 }
             }
@@ -689,22 +686,33 @@ final class SubjectSegmentationService {
                     k: k,
                     score: s,
                     grid: grid,
-                    activeFraction: Double(activeCount) / totalCells
+                    activeFraction: Double(activeCount) / totalCells,
+                    topEdgeFraction: Double(topEdgeCount) / Double(max(1, gw)),
+                    meanSaliency: saliencySum / Double(activeCount)
                 ))
             }
         }
 
         guard !candidates.isEmpty else { return nil }
 
-        let healthy = candidates.filter { $0.activeFraction >= 0.01 && $0.activeFraction <= 0.78 && $0.score >= 0.15 }
+        let healthy = candidates.filter { cand in
+            guard cand.activeFraction >= 0.01 && cand.activeFraction <= 0.85 && cand.score >= 0.15 else {
+                return false
+            }
+            // Reject open surface-water patches hugging the top border during autoSaliency
+            if prompt == .autoSaliency && cand.topEdgeFraction > 0.35 && cand.meanSaliency < 0.05 {
+                return false
+            }
+            return true
+        }
         if let chosen = healthy.max(by: { $0.score < $1.score }) {
             let isProminent: Bool
             switch prompt {
             case .point, .box:
                 isProminent = true
             case .autoSaliency:
-                let hasLocalizedVisionBox = encoding.visionSalientRect.map { ($0.width * $0.height) <= 0.70 } ?? false
-                isProminent = hasLocalizedVisionBox || (chosen.score >= 0.45 && chosen.activeFraction <= 0.65)
+                let hasLocalizedVisionBox = encoding.visionSalientRect.map { ($0.width * $0.height) <= 0.72 } ?? false
+                isProminent = hasLocalizedVisionBox || (chosen.score >= 0.42 && chosen.activeFraction <= 0.85)
             }
             return (chosen.grid, isProminent)
         }
@@ -823,48 +831,6 @@ final class SubjectSegmentationService {
         }
 
         return contour
-    }
-
-    private static func boundingBoxFromPixelMask(_ pixelBuffer: CVPixelBuffer) -> NormalizedRect? {
-        CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
-        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return nil }
-        let width = CVPixelBufferGetWidth(pixelBuffer)
-        let height = CVPixelBufferGetHeight(pixelBuffer)
-        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
-        let format = CVPixelBufferGetPixelFormatType(pixelBuffer)
-
-        var minX = width
-        var maxX = -1
-        var minY = height
-        var maxY = -1
-
-        let step = max(1, min(width, height) / 128)
-        for y in stride(from: 0, to: height, by: step) {
-            let rowPtr = baseAddress.advanced(by: y * bytesPerRow)
-            for x in stride(from: 0, to: width, by: step) {
-                let isForeground: Bool
-                if format == kCVPixelFormatType_OneComponent32Float {
-                    isForeground = rowPtr.assumingMemoryBound(to: Float32.self)[x] > 0.5
-                } else {
-                    isForeground = rowPtr.assumingMemoryBound(to: UInt8.self)[x] > 127
-                }
-                if isForeground {
-                    if x < minX { minX = x }
-                    if x > maxX { maxX = x }
-                    if y < minY { minY = y }
-                    if y > maxY { maxY = y }
-                }
-            }
-        }
-
-        guard maxX > minX && maxY > minY else { return nil }
-        return NormalizedRect(
-            x: Double(minX) / Double(width),
-            y: Double(minY) / Double(height),
-            width: max(0.02, Double(maxX - minX + step) / Double(width)),
-            height: max(0.02, Double(maxY - minY + step) / Double(height))
-        )
     }
 
     private static func colorDistanceSq(

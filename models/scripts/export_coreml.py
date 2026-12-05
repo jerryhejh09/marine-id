@@ -40,6 +40,26 @@ NEGATIVE_ANCHOR_PROMPTS = {
     "__neg_land_object": "non-marine terrestrial object, boat deck, human face, or indoor scene",
 }
 
+SPECIES_PROMPT_ENSEMBLES: dict[str, list[str]] = {
+    "pterois_volitans": [
+        "a photo of Pterois volitans, Red Lionfish",
+        "a photo of Pterois, lionfish",
+        "a photo of Pterois miles, firefish lionfish",
+        "striped lionfish with feathery pectoral fin rays on coral reef",
+    ],
+    "dendronephthya_hemprichi": [
+        "a photo of Dendronephthya hemprichi, Carnation Soft Coral",
+        "a photo of Nephtheidae, broccoli soft coral underwater",
+        "a photo of Alcyonacea Nephthea, branching tree soft coral underwater",
+        "bushy translucent soft coral polyps blooming on underwater reef",
+    ],
+    "annella_mollis": [
+        "a photo of Annella mollis, Giant Sea Fan",
+        "a photo of Subergorgia, gorgonian sea fan coral underwater",
+        "large reticulated pink gorgonian sea fan colony on coral reef drop-off",
+    ],
+}
+
 
 def load_species_entries(species_json_path: Path) -> list[dict]:
     with open(species_json_path, "r", encoding="utf-8") as f:
@@ -75,6 +95,27 @@ def build_bioclip_class_prompts(species_json_path: Path) -> tuple[list[str], lis
         prompts.append(NEGATIVE_ANCHOR_PROMPTS[anchor_id])
 
     return labels, prompts
+
+
+def build_bioclip_prompt_ensemble(species_json_path: Path) -> tuple[list[str], list[list[str]]]:
+    """Builds aligned (class_labels, list_of_prompt_variants_per_class) for multi-prompt ensembling."""
+    species_entries = load_species_entries(species_json_path)
+    labels: list[str] = []
+    prompt_groups: list[list[str]] = []
+
+    for item in species_entries:
+        sid = item["id"]
+        labels.append(sid)
+        sci_name = item["scientificName"]
+        common_name = item["commonName"]
+        default_prompt = f"a photo of {sci_name}, {common_name}"
+        prompt_groups.append(SPECIES_PROMPT_ENSEMBLES.get(sid, [default_prompt]))
+
+    for anchor_id in NEGATIVE_BACKGROUND_ANCHORS:
+        labels.append(anchor_id)
+        prompt_groups.append([NEGATIVE_ANCHOR_PROMPTS[anchor_id]])
+
+    return labels, prompt_groups
 
 
 def compile_and_sync_ios_bundle(model_path: Path, output_dir: Path) -> None:
@@ -139,7 +180,7 @@ def export_bioclip_to_coreml(
         )
         sys.exit(1)
 
-    class_labels, prompts = build_bioclip_class_prompts(species_json_path)
+    class_labels, prompt_groups = build_bioclip_prompt_ensemble(species_json_path)
     num_classes = len(class_labels)
     print(f"[INFO] Loading {model_id} and precomputing {num_classes} taxonomic + negative embeddings...")
 
@@ -148,9 +189,13 @@ def export_bioclip_to_coreml(
     clip_model.eval()
 
     with torch.no_grad():
-        tokens = tokenizer(prompts)
-        text_features = clip_model.encode_text(tokens)
-        text_features = F.normalize(text_features, dim=-1)  # [N_classes, 512]
+        per_class_embeddings = []
+        for group in prompt_groups:
+            tokens = tokenizer(group)
+            group_feats = F.normalize(clip_model.encode_text(tokens), dim=-1)
+            mean_feat = F.normalize(group_feats.mean(dim=0, keepdim=True), dim=-1)
+            per_class_embeddings.append(mean_feat)
+        text_features = torch.cat(per_class_embeddings, dim=0)  # [N_classes, 512]
         effective_scale = (
             float(temperature)
             if temperature is not None
