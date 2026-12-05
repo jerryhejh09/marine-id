@@ -3,6 +3,7 @@
 build/
 DerivedData/
 *.xcuserdata
+xcuserdata/
 *.xcworkspace/
 *.xcworkspace/xcuserdata/
 
