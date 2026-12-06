@@ -49,6 +49,37 @@ struct NormalizedRect: Equatable, Hashable, Codable {
         )
     }
 
+    /// Expands the shorter pixel dimension using surrounding real image context so extreme
+    /// wide/tall crops (e.g. a 3:1 Thresher Shark or Ribbon Eel) are never amputated or squashed
+    /// when fed to a square 224x224 classifier.
+    func expandedToNearSquare(
+        imageWidth: Int,
+        imageHeight: Int,
+        maxAspectRatio: Double = 1.25
+    ) -> NormalizedRect {
+        let imgW = Double(max(1, imageWidth))
+        let imgH = Double(max(1, imageHeight))
+        var pxW = width * imgW
+        var pxH = height * imgH
+        let cx = midX * imgW
+        let cy = midY * imgH
+
+        if pxW > pxH * maxAspectRatio {
+            pxH = min(imgH, pxW / maxAspectRatio)
+        } else if pxH > pxW * maxAspectRatio {
+            pxW = min(imgW, pxH / maxAspectRatio)
+        }
+
+        let newMinX = max(0.0, min(imgW - pxW, cx - pxW * 0.5))
+        let newMinY = max(0.0, min(imgH - pxH, cy - pxH * 0.5))
+        return NormalizedRect(
+            x: newMinX / imgW,
+            y: newMinY / imgH,
+            width: min(1.0, pxW / imgW),
+            height: min(1.0, pxH / imgH)
+        )
+    }
+
     func pixelRect(imageWidth: Int, imageHeight: Int) -> CGRect {
         let w = Double(max(1, imageWidth))
         let h = Double(max(1, imageHeight))
@@ -281,7 +312,11 @@ final class SubjectSegmentationService {
         let paddedBox = tightBox.padded(by: contextMarginFraction)
         let contour = traceContourPolygon(maskGrid: activeMaskGrid, tightBox: tightBox, encoding: encoding)
 
-        let cropPixelRect = paddedBox.pixelRect(imageWidth: cgImage.width, imageHeight: cgImage.height)
+        let classifierCropBox = paddedBox.expandedToNearSquare(
+            imageWidth: cgImage.width,
+            imageHeight: cgImage.height
+        )
+        let cropPixelRect = classifierCropBox.pixelRect(imageWidth: cgImage.width, imageHeight: cgImage.height)
         let croppedCG = cgImage.cropping(to: cropPixelRect) ?? cgImage
 
         return SubjectMask(

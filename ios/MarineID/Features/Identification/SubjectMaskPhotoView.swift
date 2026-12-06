@@ -142,24 +142,29 @@ struct SubjectMaskPhotoView: View {
                         HStack(spacing: 6) {
                             Text(mask.prompt.displayLabel)
                                 .font(.caption.weight(.bold))
-                                .foregroundColor(.primary)
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                             if mask.usedCachedImageEncoding {
-                                Text("CACHED EMBEDDING")
+                                Text("CACHED")
                                     .font(.system(size: 9, weight: .heavy))
+                                    .lineLimit(1)
+                                    .fixedSize()
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 2)
                                     .background(Color.green.opacity(0.2), in: Capsule())
                                     .foregroundColor(.green)
                             }
                         }
-                        Text("Tap any organism or drag a box • +15% padded unmasked crop")
+                        Text("Tap any organism or drag a box")
                             .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.65))
+                            .lineLimit(1)
                     }
                 } else {
                     Text("Tap an organism or drag a box to segment Subject Mask")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.7))
                 }
 
                 Spacer()

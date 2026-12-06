@@ -107,7 +107,10 @@ final class VisionClassifierService: ObservableObject {
                 return
             }
 
-            let scanResult = self.scanEngine.scan(cgImage: cgImage)
+            let scanResult = self.scanEngine.scan(
+                cgImage: cgImage,
+                isUserPrompted: prompt != .autoSaliency
+            )
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
             let effectiveOutcome: ScanOutcome
             if prompt == .autoSaliency, let mask, !mask.hasProminentSubject {

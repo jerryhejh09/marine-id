@@ -538,16 +538,21 @@ struct CameraIdentifyView: View {
 
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text("SPECIES MATCH (≥60%)")
+                            Text("MATCH")
                                 .font(.caption2.weight(.heavy))
                                 .foregroundColor(.cyan)
+                                .fixedSize()
                             Text("• \(top.taxon.category.uppercased())")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundColor(.white.opacity(0.7))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             if top.taxon.hazardLevel != .harmless {
                                 Label(top.taxon.hazardLevel.rawValue, systemImage: top.taxon.hazardLevel.iconName)
                                     .font(.caption2.weight(.bold))
                                     .foregroundColor(top.taxon.hazardLevel.color)
+                                    .lineLimit(1)
+                                    .fixedSize()
                             }
                         }
 
@@ -555,11 +560,17 @@ struct CameraIdentifyView: View {
                             .font(.headline.weight(.bold))
                             .foregroundColor(.white)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
 
-                        Text("\(top.taxon.scientificName) • \(top.taxon.chineseName)")
+                        Text(top.taxon.chineseName)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.9))
+                            .lineLimit(1)
+
+                        Text(top.taxon.scientificName)
                             .font(.caption)
                             .italic()
-                            .foregroundColor(.white.opacity(0.8))
+                            .foregroundColor(.white.opacity(0.7))
                             .lineLimit(1)
                     }
 
@@ -653,10 +664,15 @@ struct CameraIdentifyView: View {
                             .foregroundColor(.white)
                             .lineLimit(1)
 
-                        Text("\(rankTaxon.scientificName) • \(rankTaxon.chineseName)")
+                        Text(rankTaxon.chineseName)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.9))
+                            .lineLimit(1)
+
+                        Text(rankTaxon.scientificName)
                             .font(.caption)
                             .italic()
-                            .foregroundColor(.white.opacity(0.85))
+                            .foregroundColor(.white.opacity(0.7))
                             .lineLimit(1)
 
                         Text("Species <60%; aggregated across \(members.count) matching \(rankTaxon.rank.displayName.lowercased()) candidates")
@@ -741,9 +757,12 @@ struct CameraIdentifyView: View {
                     }
                 }
 
-                Text("No Marine Organism Recognized · 未识别到海洋生物")
+                Text("No Marine Organism Recognized")
                     .font(.subheadline.weight(.bold))
                     .foregroundColor(.white)
+                Text("未识别到海洋生物")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.85))
 
                 Text(reason.userMessage)
                     .font(.caption)
