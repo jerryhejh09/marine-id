@@ -197,6 +197,7 @@ def export_bioclip_to_coreml(
     quantize: str = "int8",
     temperature: float | None = None,
     compile_for_ios: bool = True,
+    head_weights_path: Path | None = None,
 ) -> None:
     """Exports BioCLIP ViT-B/16 fused with a `[N_marine + N_neg, 512]` text-embedding head."""
     try:
@@ -222,13 +223,25 @@ def export_bioclip_to_coreml(
     clip_model.eval()
 
     with torch.no_grad():
-        per_class_embeddings = []
-        for group in prompt_groups:
-            tokens = tokenizer(group)
-            group_feats = F.normalize(clip_model.encode_text(tokens), dim=-1)
-            mean_feat = F.normalize(group_feats.mean(dim=0, keepdim=True), dim=-1)
-            per_class_embeddings.append(mean_feat)
-        text_features = torch.cat(per_class_embeddings, dim=0)  # [N_classes, 512]
+        if head_weights_path is not None and head_weights_path.exists():
+            ckpt = torch.load(head_weights_path, map_location="cpu", weights_only=False)
+            if ckpt.get("class_labels") != class_labels:
+                raise ValueError(
+                    f"Head weights class_labels mismatch ({len(ckpt.get('class_labels', []))} vs {len(class_labels)})"
+                )
+            text_features = F.normalize(ckpt["head_weights"].float(), dim=-1)
+            print(
+                f"[INFO] Loaded few-shot trained cosine head from {head_weights_path} "
+                f"(trained on {ckpt.get('num_training_vectors', '?')} augmented samples)"
+            )
+        else:
+            per_class_embeddings = []
+            for group in prompt_groups:
+                tokens = tokenizer(group)
+                group_feats = F.normalize(clip_model.encode_text(tokens), dim=-1)
+                mean_feat = F.normalize(group_feats.mean(dim=0, keepdim=True), dim=-1)
+                per_class_embeddings.append(mean_feat)
+            text_features = torch.cat(per_class_embeddings, dim=0)  # [N_classes, 512]
         effective_scale = (
             float(temperature)
             if temperature is not None
@@ -413,6 +426,7 @@ def main() -> None:
         help="Use 'starter' for zero-dependency bundled fixture, 'bioclip' for full BioCLIP ViT-B/16, or 'pytorch' for timm export.",
     )
     parser.add_argument("--bioclip-model", default="hf-hub:imageomics/bioclip", help="OpenCLIP BioCLIP model ID")
+    parser.add_argument("--head-weights", type=Path, default=None, help="Optional few-shot trained [N, 512] cosine head .pt file")
     parser.add_argument("--arch", default="mobilenetv3_large_100", help="timm backbone architecture")
     parser.add_argument("--checkpoint", default=None, help="Path to fine-tuned iNaturalist .pth weights")
     parser.add_argument("--input-size", type=int, default=224, help="Input image resolution")
@@ -433,6 +447,7 @@ def main() -> None:
             model_id=args.bioclip_model,
             quantize=args.quantize,
             compile_for_ios=compile_for_ios,
+            head_weights_path=args.head_weights,
         )
     else:
         export_pytorch_to_coreml(
