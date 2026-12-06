@@ -320,17 +320,18 @@ def train_head(
     label_to_idx = {lbl: idx for idx, lbl in enumerate(class_labels)}
     num_marine = len(class_labels) - len(export_coreml.NEGATIVE_BACKGROUND_ANCHORS)
 
-    print(f"[INFO] Loading BioCLIP ViT-B/16 for {len(class_labels)} classes ({num_marine} marine + 4 negative)...")
+    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    print(f"[INFO] Loading BioCLIP ViT-B/16 on {device} for {len(class_labels)} classes ({num_marine} marine + 4 negative)...", flush=True)
     clip_model, _, preprocess = open_clip.create_model_and_transforms("hf-hub:imageomics/bioclip")
     tokenizer = open_clip.get_tokenizer("hf-hub:imageomics/bioclip")
-    clip_model.eval()
+    clip_model = clip_model.to(device).eval()
 
     # 1. Precompute normalized zero-shot text prototypes [N_classes, 512]
     with torch.no_grad():
         per_class = []
         for group in prompt_groups:
-            tf = F.normalize(clip_model.encode_text(tokenizer(group)), dim=-1)
-            per_class.append(F.normalize(tf.mean(dim=0, keepdim=True), dim=-1))
+            tf = F.normalize(clip_model.encode_text(tokenizer(group).to(device)), dim=-1)
+            per_class.append(F.normalize(tf.mean(dim=0, keepdim=True), dim=-1).cpu())
         text_prototypes = torch.cat(per_class, dim=0)  # [N_classes, 512]
         logit_scale = float(clip_model.logit_scale.exp().item())
 
@@ -342,11 +343,12 @@ def train_head(
 
     if cache_path.exists():
         cached = torch.load(cache_path, map_location="cpu", weights_only=False)
-        if cached.get("trainable_labels") == trainable_labels:
+        if cached.get("trainable_labels") == trainable_labels and "is_val" in cached:
             X = cached["X"]
             y = cached["y"]
+            is_val = cached["is_val"]
             per_class_img_means = cached["per_class_img_means"]
-            print(f"[INFO] Loaded cached BioCLIP visual features ({X.shape[0]} vectors) from {cache_path}")
+            print(f"[INFO] Loaded cached BioCLIP visual features ({X.shape[0]} vectors) from {cache_path}", flush=True)
         else:
             cached = None
     else:
@@ -355,47 +357,101 @@ def train_head(
     if cached is None:
         all_feats = []
         all_targets = []
+        all_is_val = []
         per_class_img_means = {}
-        print("[INFO] Extracting frozen BioCLIP visual features (with flip, tight-crop, and blue-cast augmentations)...")
+        print("[INFO] Extracting frozen BioCLIP visual features (with flip, tight-crop, and blue-cast augmentations)...", flush=True)
         with torch.no_grad():
-            for sid in trainable_labels:
+            for cls_i, sid in enumerate(trainable_labels, start=1):
                 sp_dir = train_dir / sid
                 paths = sorted(sp_dir.glob("*.jpg"))
                 if not paths:
-                    print(f"[WARN] No training images for {sid}; will rely on zero-shot text prototype")
+                    print(f"[WARN] No training images for {sid}; will rely on zero-shot text prototype", flush=True)
                     continue
+                # Hold out 20% of original photos (unaugmented original view) for clean multi-class validation
+                val_cut = max(1, len(paths) // 5) if len(paths) >= 5 else 0
                 batch_tensors = []
-                for p in paths:
+                batch_is_val = []
+                for p_idx, p in enumerate(paths):
                     try:
                         im = Image.open(p).convert("RGB")
                     except Exception:
                         continue
-                    for view in make_augmented_views(im):
+                    in_val = p_idx < val_cut
+                    views = [im] if in_val else make_augmented_views(im)
+                    for view in views:
                         batch_tensors.append(preprocess(view))
+                        batch_is_val.append(in_val)
                 if not batch_tensors:
                     continue
                 sp_feats = []
-                for i in range(0, len(batch_tensors), 32):
-                    xb = torch.stack(batch_tensors[i : i + 32], dim=0)
-                    fb = F.normalize(clip_model.encode_image(xb), dim=-1)
+                for i in range(0, len(batch_tensors), 64):
+                    xb = torch.stack(batch_tensors[i : i + 64], dim=0).to(device)
+                    fb = F.normalize(clip_model.encode_image(xb), dim=-1).cpu()
                     sp_feats.append(fb)
                 sp_feats_cat = torch.cat(sp_feats, dim=0)
                 per_class_img_means[sid] = F.normalize(sp_feats_cat.mean(dim=0, keepdim=True), dim=-1)
                 all_feats.append(sp_feats_cat)
                 all_targets.append(torch.full((sp_feats_cat.shape[0],), label_to_idx[sid], dtype=torch.long))
+                all_is_val.append(torch.tensor(batch_is_val, dtype=torch.bool))
+                if cls_i % 25 == 0 or cls_i == len(trainable_labels):
+                    print(f"  [feat {cls_i:3d}/{len(trainable_labels)}] {sid}", flush=True)
 
         X = torch.cat(all_feats, dim=0)  # [M, 512]
         y = torch.cat(all_targets, dim=0)  # [M]
+        is_val = torch.cat(all_is_val, dim=0)  # [M]
         torch.save(
             {
                 "trainable_labels": trainable_labels,
                 "X": X.cpu(),
                 "y": y.cpu(),
+                "is_val": is_val.cpu(),
                 "per_class_img_means": per_class_img_means,
             },
             cache_path,
         )
-        print(f"[INFO] Extracted & cached {X.shape[0]} augmented visual feature vectors across {len(per_class_img_means)} classes.")
+        print(f"[INFO] Extracted & cached {X.shape[0]} visual feature vectors across {len(per_class_img_means)} classes.", flush=True)
+
+    # 2b. Quick 80/20 held-out validation benchmark (Zero-Shot vs Few-Shot WiSE-FT)
+    val_mask = is_val & (y < num_marine)
+    train_mask = ~is_val
+    if val_mask.sum() > 20:
+        X_val, y_val = X[val_mask], y[val_mask]
+        X_tr, y_tr = X[train_mask], y[train_mask]
+        with torch.no_grad():
+            zs_logits = X_val @ text_prototypes[:num_marine].t()
+            zs_top1 = (zs_logits.argmax(dim=-1) == y_val).float().mean().item() * 100.0
+            zs_top3 = (zs_logits.topk(3, dim=-1).indices == y_val.unsqueeze(-1)).any(dim=-1).float().mean().item() * 100.0
+
+        num_trainable_rows = num_marine + (1 if "__neg_diver" in per_class_img_means else 0)
+        val_init = text_prototypes[:num_trainable_rows].clone()
+        val_w = nn.Parameter(val_init)
+        val_fixed_neg = text_prototypes[num_trainable_rows:].clone().detach()
+        val_ref = text_prototypes[:num_trainable_rows].clone().detach()
+        val_opt = torch.optim.AdamW([val_w], lr=lr, weight_decay=2e-3)
+        val_sched = torch.optim.lr_scheduler.CosineAnnealingLR(val_opt, T_max=epochs)
+        for _ in range(epochs):
+            val_opt.zero_grad()
+            wn = torch.cat([F.normalize(val_w, dim=-1), val_fixed_neg], dim=0)
+            ce = F.cross_entropy((X_tr @ wn.t()) * 35.0, y_tr, label_smoothing=0.10)
+            reg = anchor_reg * (1.0 - (F.normalize(val_w, dim=-1) * val_ref).sum(dim=-1)).mean()
+            (ce + reg).backward()
+            val_opt.step()
+            val_sched.step()
+        with torch.no_grad():
+            tw = F.normalize(val_w.detach(), dim=-1)
+            blended_val = torch.stack([
+                F.normalize((1.0 - wise_alpha) * text_prototypes[i] + wise_alpha * tw[i], dim=-1)
+                for i in range(num_marine)
+            ], dim=0)
+            fs_logits = X_val @ blended_val.t()
+            fs_top1 = (fs_logits.argmax(dim=-1) == y_val).float().mean().item() * 100.0
+            fs_top3 = (fs_logits.topk(3, dim=-1).indices == y_val.unsqueeze(-1)).any(dim=-1).float().mean().item() * 100.0
+        print(
+            f"[VAL {int(val_mask.sum())} unseen photos across {num_marine} species] "
+            f"Zero-Shot Top-1={zs_top1:.1f}% (Top-3={zs_top3:.1f}%)  -->  "
+            f"WiSE-FT Top-1={fs_top1:.1f}% (Top-3={fs_top3:.1f}%)",
+            flush=True,
+        )
 
     # 3. Initialize trainable class weights as balanced blend of visual + text prototypes.
     init_weights = text_prototypes.clone()

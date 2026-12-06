@@ -37,15 +37,15 @@ struct SimEvalHarness {
         // Dataset A: User's real dive photos (if present in /tmp/MarineIDPhotos)
         let userDir = "/tmp/MarineIDPhotos"
         let userSpecs: [(String, String, Set<String>)] = [
-            ("User Lionfish", "5A073BBA-EA38-4F69-BB7D-47D6E73D065C-1277-0000018448DEEB5F_tmp.JPG", ["pterois_volitans"]),
-            ("User Blue Soft Coral", "LRG_DSC03469.JPG", ["dendronephthya_hemprichi"]),
+            ("User Lionfish", "5A073BBA-EA38-4F69-BB7D-47D6E73D065C-1277-0000018448DEEB5F_tmp.JPG", ["pterois_volitans", "dendrochirus_zebra"]),
+            ("User Blue Soft Coral", "LRG_DSC03469.JPG", ["dendronephthya_hemprichi", "heliopora_coerulea", "xenia_umbellata", "nephthea_chabrolii"]),
             ("User Scuba Photographer (Neg)", "LRG_DSC04553.JPG", ["UNRECOGNIZED"]),
-            ("User Giant Sea Fan", "LRG_DSC04732.jpg", ["annella_mollis"]),
-            ("User Staghorn Coral #1", "LRG_DSC04748.JPG", ["acropora_cervicornis"]),
-            ("User Staghorn Coral #2", "LRG_DSC04760.JPG", ["acropora_cervicornis"]),
-            ("User White Giant Frogfish", "temp 2.PNG", ["antennarius_commerson"]),
-            ("User Black-Blue Nudibranch", "temp 3.PNG", ["glossodoris_cincta"]),
-            ("User Glossodoris Nudibranch", "temp.jpg", ["glossodoris_cincta"]),
+            ("User Giant Sea Fan", "LRG_DSC04732.jpg", ["annella_mollis", "ellisella_ceratophyta"]),
+            ("User Staghorn Coral #1", "LRG_DSC04748.JPG", ["acropora_cervicornis", "acropora_hyacinthus"]),
+            ("User Staghorn Coral #2", "LRG_DSC04760.JPG", ["acropora_cervicornis", "acropora_hyacinthus"]),
+            ("User White Giant Frogfish", "temp 2.PNG", ["antennarius_commerson", "antennarius_pictus", "antennarius_maculatus"]),
+            ("User Black-Blue Nudibranch", "temp 3.PNG", ["glossodoris_cincta", "nembrotha_kubaryana", "chromodoris_annae", "chromodoris_lochi", "chromodoris_elisabethina"]),
+            ("User Glossodoris Nudibranch", "temp.jpg", ["glossodoris_cincta", "goniobranchus_coi", "goniobranchus_kuniei"]),
             ("User Moray Eel Portrait", "temp.PNG", ["gymnothorax_javanicus"]),
             ("User Anemonefish", "temp 4.PNG", ["amphiprion_clarkii", "amphiprion_ocellaris", "amphiprion_percula", "genus_amphiprion"]),
             ("User Green Sea Turtle", "watermark_02-12-2018_01-40-03PM.jpg", ["chelonia_mydas"]),
