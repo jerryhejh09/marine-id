@@ -226,7 +226,11 @@ struct ScanEngine {
         topAggregationCount: Int = ScanEngine.defaultTopAggregationCount
     ) throws {
         let config = MLModelConfiguration()
+        #if targetEnvironment(simulator)
         config.computeUnits = .cpuOnly
+        #else
+        config.computeUnits = .all
+        #endif
         let mlModel = try MLModel(contentsOf: compiledModelURL, configuration: config)
         let userMeta = mlModel.modelDescription.metadata[.creatorDefinedKey] as? [String: String]
         let isStarter = (userMeta?["backbone_arch"] == nil)
@@ -262,6 +266,96 @@ struct ScanEngine {
         )
     }
 
+    private func runSingleViewClassification(
+        vnModel: VNCoreMLModel,
+        cgImage: CGImage,
+        orientation: CGImagePropertyOrientation
+    ) -> [String: Double] {
+        var observations: [VNClassificationObservation] = []
+        let request = VNCoreMLRequest(model: vnModel) { req, _ in
+            if let results = req.results as? [VNClassificationObservation] {
+                observations = results
+            }
+        }
+        // scaleFit keeps the whole organism (e.g. a Thresher Shark's tail) inside the 224x224 input
+        // instead of center-cropping it away.
+        request.imageCropAndScaleOption = .scaleFit
+        if usesStarterColorPrototypeROI {
+            request.regionOfInterest = CGRect(x: 0.15, y: 0.15, width: 0.70, height: 0.70)
+        }
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+        try? handler.perform([request])
+
+        var probs: [String: Double] = [:]
+        for obs in observations {
+            let p = Double(obs.confidence)
+            if p > 0 {
+                probs[obs.identifier] = p
+            }
+        }
+        return probs
+    }
+
+    /// Lightweight Gray-World / red-channel underwater color restoration (matching training TTA View 2).
+    /// Returns nil if the photo is already color-balanced so strobed macro photos skip redundant work.
+    static func restoreUnderwaterColor(
+        _ cgImage: CGImage,
+        strength: Double = 0.45
+    ) -> CGImage? {
+        let targetSize = 224
+        var pixels = [UInt8](repeating: 0, count: targetSize * targetSize * 4)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        guard let ctx = CGContext(
+            data: &pixels,
+            width: targetSize,
+            height: targetSize,
+            bitsPerComponent: 8,
+            bytesPerRow: targetSize * 4,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ) else {
+            return nil
+        }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: targetSize, height: targetSize))
+
+        let pixelCount = targetSize * targetSize
+        var rSum = 0.0
+        var gSum = 0.0
+        var bSum = 0.0
+        for i in stride(from: 0, to: pixelCount * 4, by: 4) {
+            rSum += Double(pixels[i])
+            gSum += Double(pixels[i + 1])
+            bSum += Double(pixels[i + 2])
+        }
+        let n = Double(pixelCount)
+        let rMean = rSum / n
+        let gMean = gSum / n
+        let bMean = bSum / n
+        let gray = (rMean + gMean + bMean) / 3.0
+        guard gray >= 5.0 else { return nil }
+
+        let rGain = min(1.55, max(0.85, gray / max(rMean, 8.0)))
+        let gGain = min(1.55, max(0.85, gray / max(gMean, 8.0)))
+        let bGain = min(1.55, max(0.85, gray / max(bMean, 8.0)))
+
+        // Skip View 2 if image is already neutral/strobed
+        let spread = max(rGain, max(gGain, bGain)) - min(rGain, min(gGain, bGain))
+        guard spread > 0.08 else { return nil }
+
+        let effR = 1.0 + strength * (rGain - 1.0)
+        let effG = 1.0 + strength * (gGain - 1.0)
+        let effB = 1.0 + strength * (bGain - 1.0)
+
+        for i in stride(from: 0, to: pixelCount * 4, by: 4) {
+            pixels[i] = UInt8(min(255.0, max(0.0, Double(pixels[i]) * effR)))
+            pixels[i + 1] = UInt8(min(255.0, max(0.0, Double(pixels[i + 1]) * effG)))
+            pixels[i + 2] = UInt8(min(255.0, max(0.0, Double(pixels[i + 2]) * effB)))
+        }
+        return ctx.makeImage()
+    }
+
     func scan(
         cgImage: CGImage,
         orientation: CGImagePropertyOrientation = .up,
@@ -269,24 +363,33 @@ struct ScanEngine {
     ) -> ScanResult {
         let start = CFAbsoluteTimeGetCurrent()
         if let vnModel = vnModel {
-            var observations: [VNClassificationObservation] = []
-            let request = VNCoreMLRequest(model: vnModel) { req, _ in
-                if let results = req.results as? [VNClassificationObservation] {
-                    observations = results
+            let probs1 = runSingleViewClassification(
+                vnModel: vnModel,
+                cgImage: cgImage,
+                orientation: orientation
+            )
+            if !probs1.isEmpty {
+                var fusedProbs = probs1
+                // Dual-view underwater TTA: blend original crop (60%) + red-channel restored view (40%)
+                if !usesStarterColorPrototypeROI,
+                   let restored = Self.restoreUnderwaterColor(cgImage, strength: 0.45) {
+                    let probs2 = runSingleViewClassification(
+                        vnModel: vnModel,
+                        cgImage: restored,
+                        orientation: .up
+                    )
+                    if !probs2.isEmpty {
+                        var combined: [String: Double] = [:]
+                        let allKeys = Set(probs1.keys).union(probs2.keys)
+                        for key in allKeys {
+                            combined[key] = 0.60 * (probs1[key] ?? 0.0) + 0.40 * (probs2[key] ?? 0.0)
+                        }
+                        fusedProbs = combined
+                    }
                 }
-            }
-            // scaleFit keeps the whole organism (e.g. a Thresher Shark's tail) inside the 224x224 input
-            // instead of center-cropping it away. Benchmarked at 17/22 vs 16/22 for centerCrop.
-            request.imageCropAndScaleOption = .scaleFit
-            if usesStarterColorPrototypeROI {
-                request.regionOfInterest = CGRect(x: 0.15, y: 0.15, width: 0.70, height: 0.70)
-            }
-            let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
-            try? handler.perform([request])
-            let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
-            if !observations.isEmpty {
+                let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
                 return evaluate(
-                    observations: observations,
+                    rawProbabilities: fusedProbs,
                     inferenceTimeMs: elapsedMs,
                     isUserPrompted: isUserPrompted
                 )

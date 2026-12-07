@@ -17,6 +17,7 @@ Runs on any Linux/macOS VPS with only Python 3 + `curl` (no PyTorch, no pip).
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -24,6 +25,11 @@ import sys
 import tarfile
 import time
 import urllib.parse
+
+try:
+    from PIL import Image as _PILImage
+except Exception:
+    _PILImage = None
 
 # Photo IDs already used in `/tmp/MarineIDBenchmark` (strictly excluded from training!)
 HELD_OUT_PHOTO_IDS = {
@@ -109,53 +115,59 @@ def collect_species_tasks(
         time.sleep(0.2)
 
     needed = per_species - len(existing)
+    # Prefer research grade first; fall back to any verifiable photo, then genus-level for rare corals
     query_variants = []
     if taxon_id:
-        query_variants.append(f"taxon_id={taxon_id}")
-    query_variants.append(f"taxon_name={urllib.parse.quote(sci_name)}")
-
-    payload = None
-    for q_idx, q_param in enumerate(query_variants):
-        # Prefer research grade first; fall back to any verifiable photo if rare species has few RG records
-        for grade_param in ("quality_grade=research&", ""):
-            url = (
-                "https://api.inaturalist.org/v1/observations?"
-                f"{q_param}&{grade_param}photos=true&per_page=40"
-            )
-            for attempt in range(2):
-                try:
-                    cand = json.loads(http_get_bytes(url, timeout=25))
-                    if cand.get("results"):
-                        payload = cand
-                        break
-                except Exception as exc:
-                    if "422" in str(exc):
-                        break
-                    if attempt == 0:
-                        time.sleep(1.5)
-                    elif q_idx == len(query_variants) - 1 and grade_param == "":
-                        print(f"[WARN] Failed iNat query for {sid} ({sci_name}): {exc}", flush=True)
-            if payload and len(payload.get("results", [])) >= min(needed, 12):
-                break
-        if payload and len(payload.get("results", [])) >= min(needed, 12):
-            break
+        query_variants.append((f"taxon_id={taxon_id}", "quality_grade=research&"))
+        query_variants.append((f"taxon_id={taxon_id}", ""))
+    query_variants.append((f"taxon_name={urllib.parse.quote(sci_name)}", "quality_grade=research&"))
+    genus_name = sci_name.split()[0] if sci_name else ""
+    if genus_name:
+        query_variants.append((f"taxon_name={urllib.parse.quote(genus_name)}", "quality_grade=research&"))
 
     tasks: list[tuple[Path, str]] = []
     seen_ids = {p.stem for p in existing}
-    for obs in (payload or {}).get("results", []):
+    img_size = "medium"
+
+    for q_idx, (q_param, grade_param) in enumerate(query_variants):
         if len(tasks) >= needed:
             break
-        photos = obs.get("photos", [])
-        if not photos:
-            continue
-        photo_id = str(photos[0].get("id", ""))
-        if not photo_id or photo_id in HELD_OUT_PHOTO_IDS or photo_id in seen_ids:
-            continue
-        img_url = photos[0].get("url", "").replace("square", "small")
-        if not img_url:
-            continue
-        seen_ids.add(photo_id)
-        tasks.append((sp_dir / f"{photo_id}.jpg", img_url))
+        per_page = min(100, max(45, needed - len(tasks) + 15))
+        url = (
+            "https://api.inaturalist.org/v1/observations?"
+            f"{q_param}&{grade_param}photos=true&per_page={per_page}"
+        )
+        payload = None
+        for attempt in range(2):
+            try:
+                cand = json.loads(http_get_bytes(url, timeout=30))
+                if cand.get("results"):
+                    payload = cand
+                    break
+            except Exception as exc:
+                if "422" in str(exc):
+                    break
+                if attempt == 0:
+                    time.sleep(1.5)
+                elif q_idx == len(query_variants) - 1:
+                    print(f"[WARN] Failed iNat query for {sid} ({sci_name}): {exc}", flush=True)
+        for obs in (payload or {}).get("results", []):
+            if len(tasks) >= needed:
+                break
+            photos = obs.get("photos", [])
+            if not photos:
+                continue
+            photo_id = str(photos[0].get("id", ""))
+            if not photo_id or photo_id in HELD_OUT_PHOTO_IDS or photo_id in seen_ids:
+                continue
+            img_url = photos[0].get("url", "").replace("square", img_size)
+            if not img_url:
+                continue
+            seen_ids.add(photo_id)
+            tasks.append((sp_dir / f"{photo_id}.jpg", img_url))
+        # Only fall back to genus-level if species-level yielded fewer than 15 photos
+        if q_idx == 2 and (len(existing) + len(tasks)) >= 15:
+            break
 
     return sid, len(existing), tasks
 
@@ -165,6 +177,15 @@ def download_one(dst: Path, url: str) -> bool:
         try:
             data = http_get_bytes(url, timeout=15)
             if len(data) > 2_000:
+                if _PILImage is not None:
+                    try:
+                        im = _PILImage.open(io.BytesIO(data)).convert("RGB")
+                        im.thumbnail((288, 288), _PILImage.Resampling.LANCZOS)
+                        buf = io.BytesIO()
+                        im.save(buf, format="JPEG", quality=80, optimize=True)
+                        data = buf.getvalue()
+                    except Exception:
+                        pass
                 dst.write_bytes(data)
                 return True
         except Exception:
@@ -345,10 +366,10 @@ def main() -> None:
     if low_species:
         print("[WARN] Species with <10 photos:", low_species[:15], flush=True)
 
-    # Create tar.gz archive for fast single-file scp back to Mac
+    # Create tar.gz archive (resized to max 288px JPEG q=80 if Pillow is available, or raw)
     print(f"[INFO] Archiving to {args.archive}...", flush=True)
     with tarfile.open(args.archive, "w:gz") as tar:
-        tar.add(args.out_dir, arcname="MarineIDTrainData200")
+        tar.add(args.out_dir, arcname=args.out_dir.name)
     size_mb = args.archive.stat().st_size / (1024 * 1024)
     print(f"[DONE] Archive written: {args.archive} ({size_mb:.1f} MB)", flush=True)
 

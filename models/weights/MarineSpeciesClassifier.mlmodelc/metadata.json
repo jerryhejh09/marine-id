@@ -287,8 +287,8 @@
     "userDefinedMetadata" : {
       "com.github.apple.coremltools.source" : "torch==2.15.0",
       "quantization" : "int8",
+      "com.github.apple.coremltools.conversion_date" : "2026-12-07",
       "com.github.apple.coremltools.version" : "9.0",
-      "com.github.apple.coremltools.conversion_date" : "2026-12-06",
       "backbone_arch" : "bioclip_vit_b16",
       "com.github.apple.coremltools.source_dialect" : "TorchScript",
       "input_resolution" : "224x224",

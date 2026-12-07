@@ -229,10 +229,16 @@ def export_bioclip_to_coreml(
                 raise ValueError(
                     f"Head weights class_labels mismatch ({len(ckpt.get('class_labels', []))} vs {len(class_labels)})"
                 )
+            if "visual_state_dict" in ckpt:
+                clip_model.visual.load_state_dict(ckpt["visual_state_dict"], strict=True)
+                print(
+                    f"[INFO] Loaded fine-tuned BioCLIP visual backbone from {head_weights_path} "
+                    f"(WiSE-FT alpha={ckpt.get('wise_alpha', '?')}, val_tta_top1={ckpt.get('val_tta_top1', '?')}%)"
+                )
             text_features = F.normalize(ckpt["head_weights"].float(), dim=-1)
             print(
-                f"[INFO] Loaded few-shot trained cosine head from {head_weights_path} "
-                f"(trained on {ckpt.get('num_training_vectors', '?')} augmented samples)"
+                f"[INFO] Loaded trained cosine head from {head_weights_path} "
+                f"(train_photos={ckpt.get('num_train_photos', ckpt.get('num_training_vectors', '?'))})"
             )
         else:
             per_class_embeddings = []
