@@ -240,7 +240,8 @@ def main() -> None:
     import open_clip
     import export_coreml
 
-    parser = argparse.ArgumentParser(description="End-to-End BioCLIP ViT-B/16 Fine-Tuning on Apple Silicon MPS")
+    parser = argparse.ArgumentParser(description="End-to-End BioCLIP Fine-Tuning on Apple Silicon MPS")
+    parser.add_argument("--model-id", default="hf-hub:imageomics/bioclip", help="OpenCLIP BioCLIP model ID")
     parser.add_argument("--species-json", type=Path, default=DEFAULT_SPECIES_JSON)
     parser.add_argument("--train-dir", type=Path, default=DEFAULT_TRAIN_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_CKPT_OUT)
@@ -257,13 +258,13 @@ def main() -> None:
     num_marine = len(class_labels) - len(export_coreml.NEGATIVE_BACKGROUND_ANCHORS)
 
     print(
-        f"[INFO] Device={device} | Classes={len(class_labels)} ({num_marine} marine + 4 negative) | "
+        f"[INFO] Model={args.model_id} | Device={device} | Classes={len(class_labels)} ({num_marine} marine + 4 negative) | "
         f"Unfreeze top {args.unfreeze_blocks} ViT blocks | Epochs={args.epochs}",
         flush=True,
     )
 
-    clip_model, _, _ = open_clip.create_model_and_transforms("hf-hub:imageomics/bioclip")
-    tokenizer = open_clip.get_tokenizer("hf-hub:imageomics/bioclip")
+    clip_model, _, _ = open_clip.create_model_and_transforms(args.model_id)
+    tokenizer = open_clip.get_tokenizer(args.model_id)
     clip_model.eval()
 
     # Precompute BioCLIP zero-shot text prototypes [N_classes, 512]
@@ -390,8 +391,11 @@ def main() -> None:
             running_loss += float(loss.item())
             steps += 1
 
-        # Evaluate every 2 epochs and on the final epoch
-        if epoch % 2 == 0 or epoch == args.epochs:
+        if device.type == "mps":
+            torch.mps.empty_cache()
+
+        # Evaluate every epoch when epochs <= 8 (or every 2 epochs otherwise) and checkpoint best immediately
+        if args.epochs <= 8 or epoch % 2 == 0 or epoch == args.epochs:
             full_head = torch.cat([F.normalize(trainable_head.detach(), dim=-1), fixed_neg_head], dim=0)
             s1, s3, t1, t3 = evaluate_dual_view(visual, full_head, val_loader, num_marine, device)
             print(
@@ -404,6 +408,24 @@ def main() -> None:
                 best_val_t1 = t1
                 best_visual_sd = {k: v.detach().cpu().clone() for k, v in visual.state_dict().items()}
                 best_head_tensor = full_head.detach().cpu().clone()
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                torch.save(
+                    {
+                        "model_id": args.model_id,
+                        "class_labels": class_labels,
+                        "visual_state_dict": best_visual_sd,
+                        "head_weights": best_head_tensor.cpu(),
+                        "logit_scale": logit_scale,
+                        "wise_alpha": 1.0,
+                        "val_single_top1": s1,
+                        "val_single_top3": s3,
+                        "val_tta_top1": t1,
+                        "val_tta_top3": t3,
+                        "num_train_photos": len(train_samples),
+                        "num_val_photos": len(val_samples),
+                    },
+                    args.output,
+                )
         else:
             print(
                 f"  epoch {epoch:2d}/{args.epochs} | loss={running_loss/max(1,steps):.4f} | "
@@ -446,6 +468,7 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
+            "model_id": args.model_id,
             "class_labels": class_labels,
             "visual_state_dict": best_final_visual_sd,
             "head_weights": best_final_head.cpu(),

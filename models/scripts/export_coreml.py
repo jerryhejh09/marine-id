@@ -313,14 +313,25 @@ def export_bioclip_to_coreml(
         )
         config = ct.optimize.coreml.OptimizationConfig(global_config=op_config)
         mlmodel = ct.optimize.coreml.linear_quantize_weights(mlmodel, config=config)
+    elif quantize in ("palettize4", "palettize6"):
+        nbits = 4 if quantize == "palettize4" else 6
+        op_config = ct.optimize.coreml.OpPalettizerConfig(
+            mode="kmeans",
+            nbits=nbits,
+            weight_threshold=512,
+        )
+        config = ct.optimize.coreml.OptimizationConfig(global_config=op_config)
+        mlmodel = ct.optimize.coreml.palettize_weights(mlmodel, config=config)
 
+    is_bioclip2 = "bioclip-2" in model_id.lower()
+    arch_label = "BioCLIP-2 ViT-L/14" if is_bioclip2 else "BioCLIP ViT-B/16"
     mlmodel.author = "Marine ID Project"
     mlmodel.license = "MIT / CC-BY-4.0"
     mlmodel.short_description = (
-        f"Marine ID BioCLIP ViT-B/16 Classifier ({num_classes} Marine Taxa + Negative Anchors)"
+        f"Marine ID {arch_label} Classifier ({num_classes} Marine Taxa + Negative Anchors)"
     )
     mlmodel.user_defined_metadata["taxonomy_source"] = "iNaturalist Marine Subset"
-    mlmodel.user_defined_metadata["backbone_arch"] = "bioclip_vit_b16"
+    mlmodel.user_defined_metadata["backbone_arch"] = "bioclip2_vit_l14" if is_bioclip2 else "bioclip_vit_b16"
     mlmodel.user_defined_metadata["input_resolution"] = "224x224"
     mlmodel.user_defined_metadata["quantization"] = quantize
 
@@ -436,7 +447,12 @@ def main() -> None:
     parser.add_argument("--arch", default="mobilenetv3_large_100", help="timm backbone architecture")
     parser.add_argument("--checkpoint", default=None, help="Path to fine-tuned iNaturalist .pth weights")
     parser.add_argument("--input-size", type=int, default=224, help="Input image resolution")
-    parser.add_argument("--quantize", choices=["int8", "fp16", "fp32"], default="int8", help="CoreML precision")
+    parser.add_argument(
+        "--quantize",
+        choices=["int8", "palettize6", "palettize4", "fp16", "fp32"],
+        default="int8",
+        help="CoreML precision / weight compression",
+    )
     parser.add_argument("--no-compile", action="store_true", help="Skip xcrun coremlcompiler compile step")
     parser.add_argument("--species-json", type=Path, default=DEFAULT_SPECIES_JSON)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_WEIGHTS_DIR)

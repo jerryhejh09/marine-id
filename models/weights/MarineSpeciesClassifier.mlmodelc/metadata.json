@@ -1,7 +1,7 @@
 [
   {
     "metadataOutputVersion" : "3.0",
-    "shortDescription" : "Marine ID BioCLIP ViT-B\/16 Classifier (204 Marine Taxa + Negative Anchors)",
+    "shortDescription" : "Marine ID BioCLIP-2 ViT-L\/14 Classifier (204 Marine Taxa + Negative Anchors)",
     "outputSchema" : [
       {
         "isOptional" : "0",
@@ -19,7 +19,7 @@
         "shortDescription" : ""
       }
     ],
-    "storagePrecision" : "Mixed (Float16, Int8)",
+    "storagePrecision" : "Mixed (Float16, Palettized (4 bits))",
     "modelParameters" : [
 
     ],
@@ -29,22 +29,22 @@
     "mlProgramOperationTypeHistogram" : {
       "Concat" : 1,
       "Ios16.cast" : 2,
-      "Ios16.mul" : 15,
-      "Ios16.layerNorm" : 26,
+      "Ios16.mul" : 27,
+      "Ios16.layerNorm" : 50,
       "SliceByIndex" : 1,
-      "Ios16.constexprAffineDequantize" : 77,
+      "Ios16.constexprLutToDense" : 149,
+      "Transpose" : 97,
       "Ios16.sub" : 1,
-      "Transpose" : 49,
-      "Ios16.linear" : 74,
-      "Ios16.add" : 25,
+      "Ios16.linear" : 146,
+      "Ios16.add" : 49,
       "Ios16.conv" : 1,
-      "Ios16.matmul" : 24,
-      "Ios16.softmax" : 13,
-      "Ios16.gelu" : 12,
+      "Ios16.matmul" : 48,
+      "Ios16.softmax" : 25,
+      "Ios16.gelu" : 24,
       "Ios16.reduceL2Norm" : 1,
       "Ios16.maximum" : 1,
       "Tile" : 1,
-      "Ios16.reshape" : 49,
+      "Ios16.reshape" : 97,
       "Ios16.realDiv" : 1
     },
     "computePrecision" : "Mixed (Float16, Float32, Float64, Int32)",
@@ -286,11 +286,11 @@
     "generatedClassName" : "MarineSpeciesClassifier",
     "userDefinedMetadata" : {
       "com.github.apple.coremltools.source" : "torch==2.15.0",
-      "quantization" : "int8",
-      "com.github.apple.coremltools.conversion_date" : "2026-12-07",
       "com.github.apple.coremltools.version" : "9.0",
-      "backbone_arch" : "bioclip_vit_b16",
+      "com.github.apple.coremltools.conversion_date" : "2026-12-08",
       "com.github.apple.coremltools.source_dialect" : "TorchScript",
+      "backbone_arch" : "bioclip2_vit_l14",
+      "quantization" : "palettize4",
       "input_resolution" : "224x224",
       "taxonomy_source" : "iNaturalist Marine Subset"
     },
