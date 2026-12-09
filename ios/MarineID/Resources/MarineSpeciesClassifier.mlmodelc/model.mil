@@ -1373,14 +1373,14 @@ program(1.0)
             tensor<int32, [2]> denom_reps_0 = const()[name = tensor<string, []>("denom_reps_0"), val = tensor<int32, [2]>([1, 768])];
             tensor<fp16, [1, 768]> denom_cast_fp16 = tile(reps = denom_reps_0, x = var_1467_cast_fp16)[name = tensor<string, []>("denom_cast_fp16")];
             tensor<fp16, [1, 768]> img_features_cast_fp16 = real_div(x = input_343_cast_fp16, y = denom_cast_fp16)[name = tensor<string, []>("img_features_cast_fp16")];
-            tensor<fp16, [204, 768]> transpose_1_to_fp16_palettized = constexpr_lut_to_dense()[indices = tensor<uint8, [78336]>(BLOBFILE(path = tensor<string, []>("@model_path/weights/weight.bin"), offset = tensor<uint64, []>(152514176))), lut = tensor<fp16, [16]>(BLOBFILE(path = tensor<string, []>("@model_path/weights/weight.bin"), offset = tensor<uint64, []>(152592576))), name = tensor<string, []>("transpose_1_to_fp16_palettized"), shape = tensor<uint32, [2]>([204, 768])];
-            tensor<fp16, [204]> var_1470_bias_0_to_fp16 = const()[name = tensor<string, []>("op_1470_bias_0_to_fp16"), val = tensor<fp16, [204]>(BLOBFILE(path = tensor<string, []>("@model_path/weights/weight.bin"), offset = tensor<uint64, []>(152592704)))];
-            tensor<fp16, [1, 204]> var_1470_cast_fp16 = linear(bias = var_1470_bias_0_to_fp16, weight = transpose_1_to_fp16_palettized, x = img_features_cast_fp16)[name = tensor<string, []>("op_1470_cast_fp16")];
+            tensor<fp16, [1004, 768]> transpose_1_to_fp16_palettized = constexpr_lut_to_dense()[indices = tensor<uint8, [385536]>(BLOBFILE(path = tensor<string, []>("@model_path/weights/weight.bin"), offset = tensor<uint64, []>(152514176))), lut = tensor<fp16, [16]>(BLOBFILE(path = tensor<string, []>("@model_path/weights/weight.bin"), offset = tensor<uint64, []>(152899776))), name = tensor<string, []>("transpose_1_to_fp16_palettized"), shape = tensor<uint32, [2]>([1004, 768])];
+            tensor<fp16, [1004]> var_1470_bias_0_to_fp16 = const()[name = tensor<string, []>("op_1470_bias_0_to_fp16"), val = tensor<fp16, [1004]>(BLOBFILE(path = tensor<string, []>("@model_path/weights/weight.bin"), offset = tensor<uint64, []>(152899904)))];
+            tensor<fp16, [1, 1004]> var_1470_cast_fp16 = linear(bias = var_1470_bias_0_to_fp16, weight = transpose_1_to_fp16_palettized, x = img_features_cast_fp16)[name = tensor<string, []>("op_1470_cast_fp16")];
             tensor<fp16, []> var_1471_to_fp16 = const()[name = tensor<string, []>("op_1471_to_fp16"), val = tensor<fp16, []>(0x1.9p+6)];
-            tensor<fp16, [1, 204]> input_cast_fp16 = mul(x = var_1470_cast_fp16, y = var_1471_to_fp16)[name = tensor<string, []>("input_cast_fp16")];
+            tensor<fp16, [1, 1004]> input_cast_fp16 = mul(x = var_1470_cast_fp16, y = var_1471_to_fp16)[name = tensor<string, []>("input_cast_fp16")];
             tensor<int32, []> var_1474 = const()[name = tensor<string, []>("op_1474"), val = tensor<int32, []>(1)];
-            tensor<fp16, [1, 204]> var_1475 = softmax(axis = var_1474, x = input_cast_fp16)[name = tensor<string, []>("op_1475_cast_fp16")];
+            tensor<fp16, [1, 1004]> var_1475 = softmax(axis = var_1474, x = input_cast_fp16)[name = tensor<string, []>("op_1475_cast_fp16")];
             tensor<string, []> var_1475_cast_to_fp32_dtype_0 = const()[name = tensor<string, []>("var_1475_cast_to_fp32_dtype_0"), val = tensor<string, []>("fp32")];
-            tensor<fp32, [1, 204]> var_1475_cast_to_fp32 = cast(dtype = var_1475_cast_to_fp32_dtype_0, x = var_1475)[name = tensor<string, []>("cast_0")];
+            tensor<fp32, [1, 1004]> var_1475_cast_to_fp32 = cast(dtype = var_1475_cast_to_fp32_dtype_0, x = var_1475)[name = tensor<string, []>("cast_0")];
         } -> (var_1475_cast_to_fp32);
 }
